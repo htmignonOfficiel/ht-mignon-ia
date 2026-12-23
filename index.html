@@ -55,6 +55,42 @@ header{padding:15px max(18px,calc((100% - 1120px)/2));display:flex;align-items:c
 <div class="notice">Cet atelier prépare les instructions et la continuité du projet. Il ne génère pas encore directement les images, vidéos ou musiques dans cette page.</div>
 </section>
 
+<section class="box" id="social-manager">
+<div class="pill">HT MIGNON AI · SOCIAL MANAGER</div><h2>Réseaux sociaux et publication assistée</h2>
+<p>Préparez une campagne, adaptez les contenus à chaque plateforme et organisez une file de validation avant publication.</p>
+<div class="grid" style="margin-top:14px">
+<article class="card"><div class="ico">📸</div><h3>Instagram</h3><p>Posts, Reels, Stories et légendes adaptées.</p><span class="tag">Connexion via Metricool</span></article>
+<article class="card"><div class="ico">🎵</div><h3>TikTok</h3><p>Vidéos verticales, descriptions, hashtags et calendrier.</p><span class="tag">Connexion via Metricool</span></article>
+<article class="card"><div class="ico">📘</div><h3>Facebook</h3><p>Pages, publications, vidéos et annonces communautaires.</p><span class="tag">Connexion via Metricool</span></article>
+<article class="card"><div class="ico">▶️</div><h3>YouTube</h3><p>Vidéos, Shorts, titres, descriptions et programmation.</p><span class="tag">Connexion via Metricool / vidIQ</span></article>
+<article class="card"><div class="ico">💼</div><h3>LinkedIn</h3><p>Actualités, contenus professionnels et publications de marque.</p><span class="tag">Selon autorisations du compte</span></article>
+<article class="card"><div class="ico">🌐</div><h3>Autres plateformes</h3><p>Pinterest, X, Bluesky et autres services selon les API et connecteurs disponibles.</p><span class="tag">Disponibilité variable</span></article>
+</div>
+<div class="actions"><a class="btn" href="https://app.metricool.com/brands/connections?blogId=7072390" target="_blank" rel="noopener">Connecter ou gérer mes réseaux ↗</a><a class="btn secondary" href="https://app.metricool.com/" target="_blank" rel="noopener">Ouvrir Metricool ↗</a></div>
+<div class="notice">La connexion se fait sur le site officiel du gestionnaire, jamais en entrant un mot de passe de réseau social dans HT Mignon AI. Autorisez uniquement les comptes que vous possédez ou gérez.</div>
+<h3 style="margin-top:22px">Mode de travail en votre absence</h3>
+<div class="steps">
+<div class="step"><b>1 · Préparer</b><span>L’IA crée textes, visuels, vidéos et variantes.</span></div>
+<div class="step"><b>2 · Vérifier</b><span>Contrôle des droits, liens, qualité et plateforme cible.</span></div>
+<div class="step"><b>3 · Soumettre</b><span>Le contenu attend l’approbation du propriétaire.</span></div>
+<div class="step"><b>4 · Programmer</b><span>Après accord, le connecteur programme la publication.</span></div>
+<div class="step"><b>5 · Suivre</b><span>Consultez le statut et les statistiques disponibles.</span></div>
+</div>
+<label for="socialBrief">Campagne à préparer</label><textarea id="socialBrief" placeholder="Ex. : Prépare 5 publications pour annoncer mon nouveau clip, avec versions TikTok, Instagram, Facebook et YouTube Shorts."></textarea>
+<label for="socialPlatforms">Plateformes souhaitées</label><select id="socialPlatforms" multiple size="5"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>YouTube</option><option>LinkedIn</option><option>Pinterest</option><option>X / Bluesky</option></select>
+<div class="row"><button id="socialPrepare">Préparer la campagne</button><button class="secondary" id="socialCopy">Copier le brief</button></div>
+<div class="output" id="socialAnswer" aria-live="polite">La campagne préparée apparaîtra ici. Aucun contenu ne sera publié depuis ce formulaire.</div>
+<h3 style="margin-top:22px">Règles d'autorisation du propriétaire</h3>
+<ul class="small">
+<li>Préparer des brouillons : autorisé selon le brief.</li>
+<li>Programmer ou publier : approbation explicite du contenu final et des comptes cibles requise.</li>
+<li>Répondre en privé, envoyer des messages, suivre ou commenter : accord distinct requis.</li>
+<li>Supprimer, promouvoir avec budget ou modifier les paramètres : confirmation explicite obligatoire.</li>
+<li>En cas de refus, expiration ou doute : garder le contenu en brouillon et prévenir le propriétaire.</li>
+</ul>
+<div class="notice">Cette section est une interface de préparation. La publication depuis HT Mignon AI, les tâches autonomes en arrière-plan et les notifications au propriétaire nécessitent encore un backend sécurisé et des intégrations officielles. Le lien Metricool permet déjà de gérer les connexions dans Metricool.</div>
+</section>
+
 <section class="box"><h2>Pipeline de production professionnel</h2><p>Une méthode pour garder la cohérence d’un épisode à l’autre et synchroniser les éléments audiovisuels.</p>
 <div class="steps">
 <div class="step"><b>01 · Bible</b><span>Univers, personnages, règles visuelles et chronologie.</span></div>
@@ -73,5 +109,7 @@ let deferredPrompt;const install=document.getElementById('install');window.addEv
 const byId=id=>document.getElementById(id);
 byId('prepare').addEventListener('click',()=>{const kind=byId('kind').value,genre=byId('genre').value.trim(),language=byId('language').value,duration=byId('duration').value.trim(),characters=byId('characters').value.trim(),idea=byId('idea').value.trim();if(!idea){byId('answer').textContent='Décris d’abord ton idée ou ton histoire.';return;}const prompt='Tu es directeur artistique, scénariste et superviseur de continuité pour HT Mignon AI. Prépare un dossier audiovisuel professionnel, réaliste et cohérent.\n\nTYPE : '+kind+'\nGENRE / AMBIANCE : '+(genre||'À proposer')+'\nLANGUE : '+language+'\nDURÉE / FORMAT : '+(duration||'À proposer')+'\nPERSONNAGES ET CONTINUITÉ : '+(characters||'À développer')+'\nIDÉE : '+idea+'\n\nLIVRABLES DEMANDÉS : 1) concept et synopsis ; 2) bible de l’univers ; 3) fiches détaillées des personnages avec apparence constante, vêtements, personnalité et voix ; 4) structure des épisodes ou séquences ; 5) scénario avec dialogues naturels ; 6) storyboard plan par plan avec durée, cadrage, lumière, décor et mouvement ; 7) prompts distincts pour images et vidéos en répétant les traits visuels essentiels afin de préserver la continuité ; 8) indications de voix, prononciation, émotion et synchronisation labiale ; 9) plan musical avec tempo, ambiance, paroles originales si utile, entrées et sorties audio ; 10) plan de montage, sous-titres et contrôle qualité. N’invente pas de continuité contradictoire. Signale les éléments à valider avant génération.';byId('answer').textContent=prompt;});
 byId('copy').addEventListener('click',async()=>{const t=byId('answer').textContent;if(!t||t==='Votre dossier de production apparaîtra ici.')return;try{await navigator.clipboard.writeText(t);byId('copy').textContent='Copié ✓';setTimeout(()=>byId('copy').textContent='Copier le dossier',1800)}catch{byId('answer').textContent=t+'\n\nSélectionne le texte pour le copier.'}});
+byId('socialPrepare').addEventListener('click',()=>{const brief=byId('socialBrief').value.trim();const platforms=[...byId('socialPlatforms').selectedOptions].map(o=>o.value);if(!brief){byId('socialAnswer').textContent='Décris d’abord la campagne à préparer.';return;}const targets=platforms.length?platforms.join(', '):'À déterminer';byId('socialAnswer').textContent='BRIEF HT MIGNON AI SOCIAL MANAGER\\n\\nCAMPAGNE : '+brief+'\\nPLATEFORMES : '+targets+'\\n\\nPrépare un contenu original et adapte séparément le format, le ton, la durée, la légende, les hashtags et l’appel à l’action pour chaque plateforme. Propose un calendrier de publication et une liste de vérifications des droits et de la qualité. Ne publie rien, ne programme rien et n’envoie aucun message. Présente chaque version comme un brouillon à soumettre au propriétaire pour validation explicite.';});
+byId('socialCopy').addEventListener('click',async()=>{const t=byId('socialAnswer').textContent;if(!t||t.startsWith('La campagne préparée'))return;try{await navigator.clipboard.writeText(t);byId('socialCopy').textContent='Copié ✓';setTimeout(()=>byId('socialCopy').textContent='Copier le brief',1800)}catch{byId('socialAnswer').textContent=t+'\\n\\nSélectionne le texte pour le copier.'}});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
