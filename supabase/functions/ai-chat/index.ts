@@ -1,0 +1,72 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const modeInstructions: Record<string, string> = {
+  assistant: "Agis comme un assistant polyvalent, précis et honnête. Structure la réponse et signale les incertitudes.",
+  writing: "Agis comme un rédacteur professionnel. Produis un texte clair, naturel, adapté au public et prêt à utiliser.",
+  coding: "Agis comme un ingénieur logiciel senior et un pédagogue. Analyse avant de proposer du code complet, sécurisé et testable.",
+  research: "Agis comme un analyste rigoureux. Distingue faits, hypothèses et recommandations. N'invente jamais de sources.",
+  business: "Agis comme un conseiller en stratégie d'entreprise. Propose un plan réaliste, priorisé et mesurable.",
+  creative: "Agis comme un directeur créatif. Propose des concepts originaux, cohérents et détaillés.",
+};
+function reply(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return reply({ error: "Connecte-toi pour utiliser HT Mignon AI." }, 401);
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    let publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    if (!publishableKey) {
+      try { publishableKey = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default; } catch { /* invalid key map */ }
+    }
+    const groqKey = Deno.env.get("GROQ_API_KEY");
+    if (!supabaseUrl || !publishableKey) return reply({ error: "Configuration Supabase incomplète." }, 500);
+    if (!groqKey) return reply({ code: "AI_PROVIDER_NOT_CONFIGURED", error: "Le moteur IA n'est pas encore configuré. Ajoute la clé GROQ_API_KEY dans les secrets Supabase." }, 503);
+    const supabase = createClient(supabaseUrl, publishableKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await supabase.auth.getUser(authHeader.slice(7));
+    if (authError || !authData.user) return reply({ error: "Session invalide. Reconnecte-toi." }, 401);
+    const body = await req.json();
+    const threadId = typeof body.thread_id === "string" ? body.thread_id : "";
+    const prompt = typeof body.message === "string" ? body.message.trim() : "";
+    const mode = typeof body.mode === "string" ? body.mode : "assistant";
+    if (!threadId || !prompt || prompt.length > 30000 || !modeInstructions[mode]) return reply({ error: "Demande invalide : vérifie la conversation, le mode et le texte (maximum 30 000 caractères)." }, 400);
+    const { data: thread, error: threadError } = await supabase.from("ai_threads").select("id,title,mode").eq("id", threadId).eq("owner_id", authData.user.id).maybeSingle();
+    if (threadError || !thread) return reply({ error: "Conversation introuvable ou accès refusé." }, 404);
+    const { data: previous, error: historyError } = await supabase.from("ai_messages").select("role,content").eq("thread_id", threadId).eq("owner_id", authData.user.id).order("created_at", { ascending: false }).limit(18);
+    if (historyError) return reply({ error: "Impossible de lire l'historique de cette conversation." }, 500);
+    const systemPrompt = "Tu es HT Mignon AI, un assistant numérique professionnel. Réponds en français sauf si l'utilisateur demande une autre langue. Sois utile, clair, précis, structuré et honnête. Ne prétends jamais avoir exécuté une action que tu n'as pas réellement faite. Si une information manque, pose une seule question essentielle. " + modeInstructions[mode];
+    const messages = [{ role: "system", content: systemPrompt }, ...(previous ?? []).reverse().map((m: { role: string; content: string }) => ({ role: m.role, content: m.content })), { role: "user", content: prompt }];
+    const { error: saveUserError } = await supabase.from("ai_messages").insert({ thread_id: threadId, owner_id: authData.user.id, role: "user", content: prompt });
+    if (saveUserError) return reply({ error: "Impossible d'enregistrer ton message. Réessaie." }, 500);
+    const model = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b";
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 4096 }),
+    });
+    if (!response.ok) {
+      if (response.status === 429) return reply({ error: "Limite gratuite du fournisseur atteinte. Attends quelques instants ou réessaie demain." }, 429);
+      if (response.status === 401 || response.status === 403) return reply({ error: "La clé Groq est invalide ou non autorisée. Vérifie le secret GROQ_API_KEY." }, 502);
+      return reply({ error: "Le fournisseur IA est momentanément indisponible (HTTP " + response.status + "). Réessaie plus tard." }, 502);
+    }
+    const result = await response.json();
+    const answer = result?.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) return reply({ error: "Le moteur IA n'a pas retourné de réponse exploitable." }, 502);
+    const { error: saveAssistantError } = await supabase.from("ai_messages").insert({ thread_id: threadId, owner_id: authData.user.id, role: "assistant", content: answer.trim().slice(0, 30000) });
+    if (saveAssistantError) return reply({ error: "Réponse générée, mais son enregistrement a échoué. Recharge l'historique." }, 500);
+    return reply({ success: true, answer: answer.trim(), model, usage: result.usage ?? null });
+  } catch {
+    return reply({ error: "Erreur serveur inattendue. Réessaie." }, 500);
+  }
+});
