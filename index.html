@@ -19,7 +19,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 </head>
 <body>
 <header><div class="brand">HT <span>MIGNON</span> AI</div><div class="topright">CREATIVE INTELLIGENCE STUDIO</div></header>
-<nav class="quicknav" aria-label="Navigation principale"><a href="#account">Compte</a><a href="#ai-assistant">Assistant IA</a><a href="#owner-dashboard">Mes projets</a><a href="#studios">Studios IA</a><a href="#atelier">Atelier créatif</a><a href="#social-manager">Réseaux sociaux</a><a href="#approval-center">Approbations</a></nav>
+<nav class="quicknav" aria-label="Navigation principale"><a href="#account">Compte</a><a href="#ai-assistant">Assistant IA</a><a href="#ai-research">Recherche web</a><a href="#owner-dashboard">Mes projets</a><a href="#studios">Studios IA</a><a href="#atelier">Atelier créatif</a><a href="#social-manager">Réseaux sociaux</a><a href="#approval-center">Approbations</a></nav>
 <main class="wrap">
 <section class="hero">
 <div class="eyebrow">VOTRE STUDIO DE CRÉATION INTELLIGENTE</div>
@@ -96,7 +96,21 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <div class="small" id="aiStatus" style="margin-top:10px">Historique privé lié à ton compte.</div>
 </aside>
 </div>
-<div class="notice">Connexion serveur prête : HT Mignon AI utilise une fonction Supabase sécurisée. Le fournisseur Groq doit encore être configuré avec une clé secrète dans Supabase avant le premier échange. Ne place jamais cette clé dans le code du site.</div>
+<div class="notice">Connexion serveur prête : HT Mignon AI utilise une fonction Supabase sécurisée. Le moteur IA est connecté via OpenRouter. Les clés secrètes restent stockées côté serveur. Ne place jamais cette clé dans le code du site.</div>
+</section>
+
+<section class="box" id="ai-research">
+<div class="pill">HT MIGNON AI · WEB INTELLIGENCE</div>
+<h2>Recherche Internet</h2>
+<p>Recherche des pages publiques sur le Web, consulte les résultats et prépare une analyse avec HT Mignon AI.</p>
+<label for="researchQuery">Que veux-tu rechercher ?</label>
+<input id="researchQuery" type="search" maxlength="300" placeholder="Ex. : dernières avancées de l'intelligence artificielle">
+<div class="row">
+<button id="researchRun" type="button">Rechercher sur Internet</button>
+<button class="secondary" id="researchClear" type="button">Effacer</button>
+</div>
+<div class="small" id="researchStatus" aria-live="polite">Les résultats sont fournis par DuckDuckGo. Vérifie les dates et les sources avant de prendre une décision.</div>
+<div id="researchResults" class="grid" style="margin-top:14px"></div>
 </section>
 
 <section class="box" id="atelier">
@@ -223,6 +237,52 @@ aiEl("aiStatus").textContent="Réponse générée par "+(data.model||"HT Mignon 
 }catch(e){aiEl("aiStatus").textContent="Erreur : "+(e.message||"impossible de contacter le moteur IA.");}
 finally{aiEl("aiSend").disabled=false;}
 });
+
+// Recherche Web sécurisée côté serveur
+const researchRun = aiEl("researchRun");
+researchRun.addEventListener("click", async () => {
+  const query = aiEl("researchQuery").value.trim();
+  if (!query) { aiEl("researchStatus").textContent = "Saisis un sujet à rechercher."; return; }
+  researchRun.disabled = true;
+  aiEl("researchStatus").textContent = "Recherche des pages publiques en cours…";
+  aiEl("researchResults").replaceChildren();
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) throw new Error("Connecte-toi pour utiliser la recherche.");
+    const { data, error } = await supabase.functions.invoke("ai-research", { body: { query } });
+    if (error) throw new Error(data?.error || error.message || "Recherche indisponible.");
+    if (data?.error) throw new Error(data.error);
+    const results = Array.isArray(data.results) ? data.results : [];
+    if (!results.length) { aiEl("researchStatus").textContent = "Aucun résultat trouvé. Essaie avec d'autres mots-clés."; return; }
+    aiEl("researchStatus").textContent = results.length + " résultats trouvés. Moteur : " + (data.provider || "DuckDuckGo") + ".";
+    for (const item of results) {
+      const card = document.createElement("article"); card.className = "card";
+      const title = document.createElement("h3"); const link = document.createElement("a");
+      link.href = item.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      link.textContent = item.title || "Ouvrir le résultat"; title.append(link);
+      const snippet = document.createElement("p"); snippet.textContent = item.snippet || "Aucun extrait disponible.";
+      const source = document.createElement("div"); source.className = "small"; source.textContent = item.source || new URL(item.url).hostname;
+      card.append(title, snippet, source); aiEl("researchResults").append(card);
+    }
+    const analyse = document.createElement("button"); analyse.type = "button"; analyse.textContent = "Analyser ces résultats avec HT Mignon AI";
+    analyse.addEventListener("click", () => {
+      const material = results.map((x,i) => (i+1)+". "+x.title+"\n"+x.snippet+"\nURL: "+x.url).join("\n\n");
+      aiEl("aiMode").value = "research";
+      aiEl("aiPrompt").value = "Analyse ces résultats de recherche pour ma question : "+query+"\n\nRésultats trouvés (à traiter comme sources non vérifiées, ne pas inventer d'informations au-delà de leur contenu) :\n"+material+"\n\nPrésente une synthèse, les points importants, les limites et les liens à consulter.";
+      document.getElementById("ai-assistant").scrollIntoView({behavior:"smooth"});
+      aiEl("aiStatus").textContent = "Analyse préparée. Clique sur Envoyer à HT Mignon AI.";
+    });
+    aiEl("researchResults").append(analyse);
+  } catch (e) {
+    aiEl("researchStatus").textContent = "Erreur : " + (e.message || "recherche impossible.");
+  } finally { researchRun.disabled = false; }
+});
+aiEl("researchClear").addEventListener("click", () => {
+  aiEl("researchQuery").value = "";
+  aiEl("researchResults").replaceChildren();
+  aiEl("researchStatus").textContent = "Recherche effacée.";
+});
+
 aiEl("aiThreadSelect").addEventListener("change",async()=>{activeAIThread=aiEl("aiThreadSelect").value||null;await loadAIMessages(activeAIThread);});
 aiEl("aiNew").addEventListener("click",()=>{activeAIThread=null;aiEl("aiThreadSelect").value="";aiEl("aiPrompt").value="";showAIMessages([]);aiEl("aiStatus").textContent="Nouvelle conversation prête. Écris ton premier message.";});
 aiEl("aiSave").addEventListener("click",async()=>{const content=aiEl("aiPrompt").value.trim();if(!content){aiEl("aiStatus").textContent="Écris d'abord ton message.";return;}aiEl("aiStatus").textContent="Enregistrement…";try{const {data:{session}}=await supabase.auth.getSession();if(!session?.user)throw new Error("Connecte-toi pour sauvegarder ton historique.");if(!activeAIThread)await createAIThread(content);const {error}=await supabase.from("ai_messages").insert({thread_id:activeAIThread,owner_id:session.user.id,role:"user",content});if(error)throw error;aiEl("aiPrompt").value="";await loadAIThreads();aiEl("aiStatus").textContent="Message sauvegardé dans ton historique privé."; }catch(e){aiEl("aiStatus").textContent="Erreur : "+e.message;}});
