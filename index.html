@@ -102,14 +102,14 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <section class="box" id="ai-research">
 <div class="pill">HT MIGNON AI · WEB INTELLIGENCE</div>
 <h2>Recherche Internet</h2>
-<p>Interroge plusieurs formulations sur plusieurs moteurs, écarte les résultats hors sujet, consulte les pages accessibles et prépare une analyse avec HT Mignon AI.</p>
+<p>Recherche spécialisée par sujet et par période : plusieurs moteurs, filtrage strict des résultats hors sujet, consultation des pages accessibles et analyse des preuves.</p>
 <label for="researchQuery">Que veux-tu rechercher ?</label>
 <input id="researchQuery" type="search" maxlength="300" placeholder="Ex. : dernières avancées de l'intelligence artificielle">
 <div class="row">
 <button id="researchRun" type="button">Rechercher sur Internet</button>
 <button class="secondary" id="researchClear" type="button">Effacer</button>
 </div>
-<div class="small" id="researchStatus" aria-live="polite">Recherche multi-moteurs avec filtrage de pertinence et consultation des pages accessibles.</div>
+<div class="small" id="researchStatus" aria-live="polite">La recherche affiche le nombre de pages réellement consultées et signale les sources non vérifiées.</div>
 <div id="researchResults" class="grid" style="margin-top:14px"></div>
 </section>
 
@@ -244,7 +244,7 @@ researchRun.addEventListener("click", async () => {
   const query = aiEl("researchQuery").value.trim();
   if (!query) { aiEl("researchStatus").textContent = "Saisis un sujet à rechercher."; return; }
   researchRun.disabled = true;
-  aiEl("researchStatus").textContent = "Recherche multi-angles en cours : comparaison des moteurs, filtrage des doublons et lecture des sources…";
+  aiEl("researchStatus").textContent = "Recherche spécialisée en cours : vérification du sujet, de la période, des sources et des doublons…";
   aiEl("researchResults").replaceChildren();
   try {
     const { data: { session } } = await supabase.auth.getSession();
