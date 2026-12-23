@@ -83,7 +83,8 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <select id="aiMode"><option value="assistant">Assistant général</option><option value="writing">Rédaction professionnelle</option><option value="coding">Programmation & développement</option><option value="research">Recherche & analyse</option><option value="business">Business & stratégie</option><option value="creative">Création & imagination</option></select>
 <label for="aiPrompt">Que veux-tu accomplir ?</label>
 <textarea id="aiPrompt" maxlength="30000" placeholder="Écris ta question, ton idée, ton problème ou colle ton code ici…"></textarea>
-<div class="row"><button id="aiSave">Enregistrer dans l'historique</button><button class="secondary" id="aiPrepare">Préparer une instruction IA</button></div>
+<div class="row"><button id="aiSend" type="button">Envoyer à HT Mignon AI</button><button class="secondary" id="aiSave">Enregistrer sans envoyer</button></div>
+<div class="row"><button class="secondary" id="aiPrepare">Préparer une instruction IA</button></div>
 <div class="row"><button class="secondary" id="aiCopy" type="button">Copier l'instruction</button><button class="secondary" id="aiNew" type="button">Nouvelle conversation</button></div>
 <div class="output" id="aiPrepared" aria-live="polite">Ton instruction professionnelle apparaîtra ici.</div>
 </div>
@@ -95,7 +96,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <div class="small" id="aiStatus" style="margin-top:10px">Historique privé lié à ton compte.</div>
 </aside>
 </div>
-<div class="notice">État actuel : l'espace de conversation et l'historique cloud sont opérationnels. Le moteur qui génère automatiquement les réponses IA nécessite encore une connexion serveur à un fournisseur de modèles. Aucune fausse réponse n'est simulée et aucune clé secrète ne doit être placée dans le navigateur.</div>
+<div class="notice">Connexion serveur prête : HT Mignon AI utilise une fonction Supabase sécurisée. Le fournisseur Groq doit encore être configuré avec une clé secrète dans Supabase avant le premier échange. Ne place jamais cette clé dans le code du site.</div>
 </section>
 
 <section class="box" id="atelier">
@@ -205,6 +206,23 @@ async function loadAIThreads(){
 const {data:{session}}=await supabase.auth.getSession();const select=aiEl("aiThreadSelect");if(!session?.user){select.innerHTML='<option value="">Connecte-toi pour afficher ton historique</option>';showAIMessages([]);return;}const {data,error}=await supabase.from("ai_threads").select("id,title,mode,updated_at").order("updated_at",{ascending:false}).limit(50);if(error){aiEl("aiStatus").textContent="Erreur historique : "+error.message;return;}select.innerHTML='<option value="">Choisir une conversation…</option>';for(const t of data){const o=document.createElement("option");o.value=t.id;o.textContent=t.title+" · "+(aiModeNames[t.mode]||t.mode);select.append(o);}if(activeAIThread&&data.some(t=>t.id===activeAIThread)){select.value=activeAIThread;await loadAIMessages(activeAIThread);}aiEl("aiStatus").textContent=data.length+" conversation(s) sauvegardée(s).";}
 async function loadAIMessages(threadId){if(!threadId){showAIMessages([]);return;}const {data,error}=await supabase.from("ai_messages").select("id,role,content,created_at").eq("thread_id",threadId).order("created_at",{ascending:true}).limit(200);if(error){aiEl("aiStatus").textContent="Impossible de charger les messages : "+error.message;return;}showAIMessages(data||[]);}
 async function createAIThread(firstMessage){const {data:{session}}=await supabase.auth.getSession();if(!session?.user)throw new Error("Connecte-toi d'abord.");const mode=aiEl("aiMode").value;const title=(firstMessage.trim().replace(/\s+/g," ").slice(0,58)||"Nouvelle conversation");const {data,error}=await supabase.from("ai_threads").insert({owner_id:session.user.id,title,mode}).select("id").single();if(error)throw error;activeAIThread=data.id;return data.id;}
+aiEl("aiSend").addEventListener("click",async()=>{
+const content=aiEl("aiPrompt").value.trim();
+if(!content){aiEl("aiStatus").textContent="Écris d'abord ton message.";return;}
+aiEl("aiSend").disabled=true;aiEl("aiStatus").textContent="HT Mignon AI réfléchit…";
+try{
+const {data:{session}}=await supabase.auth.getSession();
+if(!session?.user)throw new Error("Connecte-toi d'abord pour discuter avec HT Mignon AI.");
+if(!activeAIThread)await createAIThread(content);
+const {data,error}=await supabase.functions.invoke("ai-chat",{body:{thread_id:activeAIThread,message:content,mode:aiEl("aiMode").value}});
+if(error)throw new Error(data?.error||error.message||"Connexion au moteur IA impossible.");
+if(data?.error)throw new Error(data.error);
+aiEl("aiPrompt").value="";
+await loadAIThreads();
+aiEl("aiStatus").textContent="Réponse générée par "+(data.model||"HT Mignon AI")+" et enregistrée dans ton historique.";
+}catch(e){aiEl("aiStatus").textContent="Erreur : "+(e.message||"impossible de contacter le moteur IA.");}
+finally{aiEl("aiSend").disabled=false;}
+});
 aiEl("aiThreadSelect").addEventListener("change",async()=>{activeAIThread=aiEl("aiThreadSelect").value||null;await loadAIMessages(activeAIThread);});
 aiEl("aiNew").addEventListener("click",()=>{activeAIThread=null;aiEl("aiThreadSelect").value="";aiEl("aiPrompt").value="";showAIMessages([]);aiEl("aiStatus").textContent="Nouvelle conversation prête. Écris ton premier message.";});
 aiEl("aiSave").addEventListener("click",async()=>{const content=aiEl("aiPrompt").value.trim();if(!content){aiEl("aiStatus").textContent="Écris d'abord ton message.";return;}aiEl("aiStatus").textContent="Enregistrement…";try{const {data:{session}}=await supabase.auth.getSession();if(!session?.user)throw new Error("Connecte-toi pour sauvegarder ton historique.");if(!activeAIThread)await createAIThread(content);const {error}=await supabase.from("ai_messages").insert({thread_id:activeAIThread,owner_id:session.user.id,role:"user",content});if(error)throw error;aiEl("aiPrompt").value="";await loadAIThreads();aiEl("aiStatus").textContent="Message sauvegardé dans ton historique privé."; }catch(e){aiEl("aiStatus").textContent="Erreur : "+e.message;}});
