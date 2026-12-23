@@ -102,14 +102,14 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <section class="box" id="ai-research">
 <div class="pill">HT MIGNON AI · WEB INTELLIGENCE</div>
 <h2>Recherche Internet</h2>
-<p>Recherche des pages publiques sur le Web, consulte les résultats et prépare une analyse avec HT Mignon AI.</p>
+<p>Interroge plusieurs formulations sur plusieurs moteurs, écarte les résultats hors sujet, consulte les pages accessibles et prépare une analyse avec HT Mignon AI.</p>
 <label for="researchQuery">Que veux-tu rechercher ?</label>
 <input id="researchQuery" type="search" maxlength="300" placeholder="Ex. : dernières avancées de l'intelligence artificielle">
 <div class="row">
 <button id="researchRun" type="button">Rechercher sur Internet</button>
 <button class="secondary" id="researchClear" type="button">Effacer</button>
 </div>
-<div class="small" id="researchStatus" aria-live="polite">Les résultats sont fournis par DuckDuckGo. Vérifie les dates et les sources avant de prendre une décision.</div>
+<div class="small" id="researchStatus" aria-live="polite">Recherche multi-moteurs avec filtrage de pertinence et consultation des pages accessibles.</div>
 <div id="researchResults" class="grid" style="margin-top:14px"></div>
 </section>
 
@@ -244,7 +244,7 @@ researchRun.addEventListener("click", async () => {
   const query = aiEl("researchQuery").value.trim();
   if (!query) { aiEl("researchStatus").textContent = "Saisis un sujet à rechercher."; return; }
   researchRun.disabled = true;
-  aiEl("researchStatus").textContent = "Recherche des pages publiques en cours…";
+  aiEl("researchStatus").textContent = "Recherche multi-angles en cours : comparaison des moteurs, filtrage des doublons et lecture des sources…";
   aiEl("researchResults").replaceChildren();
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -253,8 +253,9 @@ researchRun.addEventListener("click", async () => {
     if (error) throw new Error(data?.error || error.message || "Recherche indisponible.");
     if (data?.error) throw new Error(data.error);
     const results = Array.isArray(data.results) ? data.results : [];
-    if (!results.length) { aiEl("researchStatus").textContent = "Aucun résultat trouvé. Essaie avec d'autres mots-clés."; return; }
-    aiEl("researchStatus").textContent = results.length + " résultats trouvés. Moteur : " + (data.provider || "DuckDuckGo") + ".";
+    if (!results.length) { aiEl("researchStatus").textContent = data.message || "Aucun résultat suffisamment pertinent. Essaie avec des mots-clés plus précis."; return; }
+    const consulted = results.filter(item => item.page_consulted).length;
+    aiEl("researchStatus").textContent = results.length + " résultats pertinents · " + consulted + " pages réellement consultées · Moteurs : " + (data.provider || "recherche web") + ".";
     if (data.analysis) {
       const analysisCard = document.createElement("article"); analysisCard.className = "box";
       const analysisTitle = document.createElement("h3"); analysisTitle.textContent = "Analyse approfondie HT Mignon AI";
