@@ -249,12 +249,23 @@ researchRun.addEventListener("click", async () => {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) throw new Error("Connecte-toi pour utiliser la recherche.");
-    const { data, error } = await supabase.functions.invoke("ai-research", { body: { query } });
+    const { data, error } = await supabase.functions.invoke("ai-research", { body: { query, deep: true } });
     if (error) throw new Error(data?.error || error.message || "Recherche indisponible.");
     if (data?.error) throw new Error(data.error);
     const results = Array.isArray(data.results) ? data.results : [];
     if (!results.length) { aiEl("researchStatus").textContent = "Aucun résultat trouvé. Essaie avec d'autres mots-clés."; return; }
     aiEl("researchStatus").textContent = results.length + " résultats trouvés. Moteur : " + (data.provider || "DuckDuckGo") + ".";
+    if (data.analysis) {
+      const analysisCard = document.createElement("article"); analysisCard.className = "box";
+      const analysisTitle = document.createElement("h3"); analysisTitle.textContent = "Analyse approfondie HT Mignon AI";
+      const analysisBody = document.createElement("div"); analysisBody.className = "output"; analysisBody.textContent = data.analysis;
+      const analysisMeta = document.createElement("p"); analysisMeta.className = "small";
+      analysisMeta.textContent = "Modèle : " + (data.analysis_model || "HT Mignon AI") + " · Analyse basée sur les titres et extraits des résultats.";
+      analysisCard.append(analysisTitle, analysisBody, analysisMeta); aiEl("researchResults").append(analysisCard);
+    } else if (data.analysis_warning) {
+      const warning = document.createElement("p"); warning.className = "notice"; warning.textContent = "Résultats trouvés, mais analyse automatique indisponible : " + data.analysis_warning;
+      aiEl("researchResults").append(warning);
+    }
     for (const item of results) {
       const card = document.createElement("article"); card.className = "card";
       const title = document.createElement("h3"); const link = document.createElement("a");
