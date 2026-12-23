@@ -260,7 +260,7 @@ researchRun.addEventListener("click", async () => {
       const analysisTitle = document.createElement("h3"); analysisTitle.textContent = "Analyse approfondie HT Mignon AI";
       const analysisBody = document.createElement("div"); analysisBody.className = "output"; analysisBody.textContent = data.analysis;
       const analysisMeta = document.createElement("p"); analysisMeta.className = "small";
-      analysisMeta.textContent = "Modèle : " + (data.analysis_model || "HT Mignon AI") + " · Analyse basée sur les titres et extraits des résultats.";
+      analysisMeta.textContent = "Modèle : " + (data.analysis_model || "HT Mignon AI") + " · Analyse des pages accessibles et des extraits, avec limites signalées.";
       analysisCard.append(analysisTitle, analysisBody, analysisMeta); aiEl("researchResults").append(analysisCard);
     } else if (data.analysis_warning) {
       const warning = document.createElement("p"); warning.className = "notice"; warning.textContent = "Résultats trouvés, mais analyse automatique indisponible : " + data.analysis_warning;
@@ -272,7 +272,7 @@ researchRun.addEventListener("click", async () => {
       link.href = item.url; link.target = "_blank"; link.rel = "noopener noreferrer";
       link.textContent = item.title || "Ouvrir le résultat"; title.append(link);
       const snippet = document.createElement("p"); snippet.textContent = item.snippet || "Aucun extrait disponible.";
-      const source = document.createElement("div"); source.className = "small"; source.textContent = item.source || new URL(item.url).hostname;
+      const source = document.createElement("div"); source.className = "small"; source.textContent = (item.source || new URL(item.url).hostname) + (item.page_consulted ? " · Page consultée" : " · Extrait du moteur seulement");
       card.append(title, snippet, source); aiEl("researchResults").append(card);
     }
     const analyse = document.createElement("button"); analyse.type = "button"; analyse.textContent = "Analyser ces résultats avec HT Mignon AI";
