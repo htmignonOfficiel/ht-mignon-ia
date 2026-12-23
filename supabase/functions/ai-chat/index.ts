@@ -27,9 +27,9 @@ Deno.serve(async (req: Request) => {
     if (!publishableKey) {
       try { publishableKey = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default; } catch { /* invalid key map */ }
     }
-    const groqKey = Deno.env.get("GROQ_API_KEY");
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!supabaseUrl || !publishableKey) return reply({ error: "Configuration Supabase incomplète." }, 500);
-    if (!groqKey) return reply({ code: "AI_PROVIDER_NOT_CONFIGURED", error: "Le moteur IA n'est pas encore configuré. Ajoute la clé GROQ_API_KEY dans les secrets Supabase." }, 503);
+    if (!openRouterKey) return reply({ code: "AI_PROVIDER_NOT_CONFIGURED", error: "Le moteur IA n'est pas configuré. Ajoute OPENROUTER_API_KEY dans les secrets Supabase." }, 503);
     const supabase = createClient(supabaseUrl, publishableKey, {
       global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false, autoRefreshToken: false },
@@ -49,15 +49,15 @@ Deno.serve(async (req: Request) => {
     const messages = [{ role: "system", content: systemPrompt }, ...(previous ?? []).reverse().map((m: { role: string; content: string }) => ({ role: m.role, content: m.content })), { role: "user", content: prompt }];
     const { error: saveUserError } = await supabase.from("ai_messages").insert({ thread_id: threadId, owner_id: authData.user.id, role: "user", content: prompt });
     if (saveUserError) return reply({ error: "Impossible d'enregistrer ton message. Réessaie." }, 500);
-    const model = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b";
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const model = Deno.env.get("OPENROUTER_MODEL") ?? "openrouter/free";
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+      headers: { "Authorization": "Bearer " + openRouterKey, "Content-Type": "application/json", "HTTP-Referer": "https://htmignonofficiel.github.io/ht-mignon-ia/", "X-Title": "HT Mignon AI" },
       body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 4096 }),
     });
     if (!response.ok) {
       if (response.status === 429) return reply({ error: "Limite gratuite du fournisseur atteinte. Attends quelques instants ou réessaie demain." }, 429);
-      if (response.status === 401 || response.status === 403) return reply({ error: "La clé Groq est invalide ou non autorisée. Vérifie le secret GROQ_API_KEY." }, 502);
+      if (response.status === 401 || response.status === 403) return reply({ error: "La clé OpenRouter est invalide ou non autorisée. Vérifie OPENROUTER_API_KEY dans les secrets Supabase." }, 502);
       return reply({ error: "Le fournisseur IA est momentanément indisponible (HTTP " + response.status + "). Réessaie plus tard." }, 502);
     }
     const result = await response.json();
