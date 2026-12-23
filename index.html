@@ -38,7 +38,23 @@ header{padding:15px max(18px,calc((100% - 1120px)/2));display:flex;align-items:c
 <div class="notice">Utilise une adresse e-mail à laquelle tu as accès. Si la confirmation par e-mail est activée, valide le message reçu avant de te connecter. Ne partage jamais ton mot de passe.</div>
 </section>
 
-<div class="section-head" id="studios"><h2>Les studios de création</h2><p>12 espaces spécialisés</p></div>
+
+<section class="box" id="owner-dashboard">
+ <div class="pill">TABLEAU DE BORD · PROPRIÉTAIRE</div>
+ <h2>Mes projets</h2>
+ <p>Crée et retrouve tes projets enregistrés dans ton espace privé HT Mignon AI.</p>
+ <label for="projectTitle">Nom du projet</label>
+ <input id="projectTitle" maxlength="160" placeholder="Ex. : Ma première série IA">
+ <label for="projectType">Type de projet</label>
+ <select id="projectType"><option>Série / Drame</option><option>Film</option><option>Vidéo</option><option>Image / Affiche</option><option>Musique</option><option>Réseaux sociaux</option><option>Application / Site web</option><option>Autre</option></select>
+ <label for="projectDescription">Description</label>
+ <textarea id="projectDescription" placeholder="Objectif, histoire, idées et prochaines étapes…"></textarea>
+ <div class="row"><button id="saveProject">Enregistrer le projet</button><button class="secondary" id="refreshProjects">Actualiser</button></div>
+ <div class="output" id="projectStatus" aria-live="polite">Connecte-toi pour afficher tes projets enregistrés.</div>
+ <div id="projectList" class="grid" style="margin-top:14px"></div>
+ <div class="notice">Tes projets sont privés et accessibles uniquement avec ton compte. Les fichiers vidéo et images ne sont pas encore stockés ici : cette première version sauvegarde les informations textuelles des projets.</div>
+</section>
+\n<div class="section-head" id="studios"><h2>Les studios de création</h2><p>12 espaces spécialisés</p></div>
 <section class="grid">
 <article class="card"><div class="ico">🖼️</div><h3>1. Image Studio</h3><p>Concept art, affiches, portraits, décors, images photoréalistes et illustrations.</p><span class="tag">Création visuelle</span><a href="https://chatgpt.com/" target="_blank" rel="noopener">Ouvrir un outil d’image →</a></article>
 <article class="card"><div class="ico">🎬</div><h3>2. Video Studio</h3><p>Génération vidéo, mouvements de caméra, plans cinématographiques et clips.</p><span class="tag">Vidéo IA</span><a href="https://pixverse.ai/" target="_blank" rel="noopener">Ouvrir PixVerse →</a></article>
@@ -164,6 +180,47 @@ async function ensureWorkspace(user) {
   if (error) throw error;
   return data;
 }
+async function loadProjects() {
+  const {data:{session}} = await supabase.auth.getSession();
+  const list=document.getElementById("projectList");
+  const projectStatus=document.getElementById("projectStatus");
+  if(!session?.user){projectStatus.textContent="Connecte-toi pour consulter tes projets.";list.innerHTML="";return;}
+  const {data,error}=await supabase.from("ht_projects").select("id,title,project_type,description,status,updated_at").order("updated_at",{ascending:false});
+  if(error){projectStatus.textContent="Impossible de charger les projets : "+error.message;return;}
+  projectStatus.textContent=data.length+" projet(s) enregistré(s).";
+  list.innerHTML="";
+  if(!data.length){list.innerHTML='<article class="card"><div class="ico">📁</div><h3>Aucun projet pour le moment</h3><p>Crée ton premier projet avec le formulaire ci-dessus.</p></article>';return;}
+  for(const project of data){
+    const article=document.createElement("article");article.className="card";
+    const icon=document.createElement("div");icon.className="ico";icon.textContent="📁";
+    const title=document.createElement("h3");title.textContent=project.title;
+    const type=document.createElement("span");type.className="tag";type.textContent=project.project_type;
+    const desc=document.createElement("p");desc.textContent=project.description||"Aucune description.";
+    const date=document.createElement("span");date.className="small";date.textContent="Mis à jour : "+new Date(project.updated_at).toLocaleDateString("fr-FR");
+    article.append(icon,title,type,desc,date);list.append(article);
+  }
+}
+document.getElementById("saveProject").addEventListener("click",async()=>{
+ const {data:{session}}=await supabase.auth.getSession();
+ const title=document.getElementById("projectTitle").value.trim();
+ const type=document.getElementById("projectType").value;
+ const description=document.getElementById("projectDescription").value.trim();
+ const projectStatus=document.getElementById("projectStatus");
+ if(!session?.user){projectStatus.textContent="Connecte-toi d'abord.";return;}
+ if(!title){projectStatus.textContent="Donne un nom à ton projet.";return;}
+ projectStatus.textContent="Enregistrement…";
+ try{
+  const workspace=await ensureWorkspace(session.user);
+  const {error}=await supabase.from("ht_projects").insert({workspace_id:workspace.id,owner_id:session.user.id,title,project_type:type,description});
+  if(error)throw error;
+  document.getElementById("projectTitle").value="";
+  document.getElementById("projectDescription").value="";
+  projectStatus.textContent="Projet enregistré avec succès.";
+  await loadProjects();
+ }catch(error){projectStatus.textContent="Erreur : "+(error.message||"enregistrement impossible");}
+});
+document.getElementById("refreshProjects").addEventListener("click",loadProjects);
+
 async function showSession(session) {
   if (!session?.user) {
     status.textContent = "Tu n'es pas connecté. Crée un compte ou connecte-toi.";
