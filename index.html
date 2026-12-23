@@ -255,7 +255,19 @@ researchRun.addEventListener("click", async () => {
     const results = Array.isArray(data.results) ? data.results : [];
     if (!results.length) { aiEl("researchStatus").textContent = data.message || "Aucun résultat suffisamment pertinent. Essaie avec des mots-clés plus précis."; return; }
     const consulted = results.filter(item => item.page_consulted).length;
-    aiEl("researchStatus").textContent = results.length + " résultats pertinents · " + consulted + " pages réellement consultées · Moteurs : " + (data.provider || "recherche web") + ".";
+    const verification = data.verification || {};
+    aiEl("researchStatus").textContent = results.length + " résultats pertinents · " + consulted + " pages consultées · " + (verification.independent_domains ?? "—") + " domaines indépendants · Moteurs : " + (data.provider || "recherche web") + ".";
+    if (Array.isArray(data.search_queries) && data.search_queries.length) {
+      const queryInfo = document.createElement("p"); queryInfo.className = "small";
+      queryInfo.textContent = "Plan de recherche : " + data.search_queries.length + " requêtes complémentaires exécutées.";
+      aiEl("researchResults").append(queryInfo);
+    }
+    if (verification.pages_consulted !== undefined) {
+      const verifyCard = document.createElement("article"); verifyCard.className = "box";
+      const verifyTitle = document.createElement("h3"); verifyTitle.textContent = "Contrôle de fiabilité";
+      const verifyBody = document.createElement("p"); verifyBody.textContent = verification.pages_with_substantial_text + " pages avec contenu exploitable · " + verification.independent_domains + " domaines indépendants. Une affirmation est corroborée uniquement si plusieurs sources indépendantes la soutiennent.";
+      verifyCard.append(verifyTitle, verifyBody); aiEl("researchResults").append(verifyCard);
+    }
     if (data.analysis) {
       const analysisCard = document.createElement("article"); analysisCard.className = "box";
       const analysisTitle = document.createElement("h3"); analysisTitle.textContent = "Analyse approfondie HT Mignon AI";
@@ -273,7 +285,7 @@ researchRun.addEventListener("click", async () => {
       link.href = item.url; link.target = "_blank"; link.rel = "noopener noreferrer";
       link.textContent = item.title || "Ouvrir le résultat"; title.append(link);
       const snippet = document.createElement("p"); snippet.textContent = item.snippet || "Aucun extrait disponible.";
-      const source = document.createElement("div"); source.className = "small"; source.textContent = (item.source || new URL(item.url).hostname) + (item.page_consulted ? " · Page consultée" : " · Extrait du moteur seulement");
+      const source = document.createElement("div"); source.className = "small"; source.textContent = (item.source || new URL(item.url).hostname) + (item.page_consulted ? " · Page consultée" : " · Extrait du moteur seulement") + (item.publication_date ? " · Date : " + item.publication_date : " · Date non vérifiée");
       card.append(title, snippet, source); aiEl("researchResults").append(card);
     }
     const analyse = document.createElement("button"); analyse.type = "button"; analyse.textContent = "Analyser ces résultats avec HT Mignon AI";
