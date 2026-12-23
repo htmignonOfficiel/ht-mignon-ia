@@ -1,0 +1,2 @@
+[functions.owner-approve]
+verify_jwt = true
