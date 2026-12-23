@@ -19,7 +19,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 </head>
 <body>
 <header><div class="brand">HT <span>MIGNON</span> AI</div><div class="topright">CREATIVE INTELLIGENCE STUDIO</div></header>
-<nav class="quicknav" aria-label="Navigation principale"><a href="#account">Compte</a><a href="#ai-assistant">Assistant IA</a><a href="#ai-research">Recherche web</a><a href="#owner-dashboard">Mes projets</a><a href="#studios">Studios IA</a><a href="#atelier">Atelier créatif</a><a href="#social-manager">Réseaux sociaux</a><a href="#approval-center">Approbations</a></nav>
+<nav class="quicknav" aria-label="Navigation principale"><a href="#account">Compte</a><a href="#ai-assistant">Assistant IA</a><a href="#ai-research">Recherche web</a><a href="#owner-dashboard">Mes projets</a><a href="#studios">Studios IA</a><a href="#connections">Connexions</a><a href="#atelier">Atelier créatif</a><a href="#social-manager">Réseaux sociaux</a><a href="#approval-center">Approbations</a></nav>
 <main class="wrap">
 <section class="hero">
 <div class="eyebrow">VOTRE STUDIO DE CRÉATION INTELLIGENTE</div>
@@ -71,6 +71,23 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <article class="card"><div class="ico">🎞️</div><h3>10. Editing Studio</h3><p>Montage, rythme, transitions, sous-titres, formats verticaux et exports.</p><span class="tag">Montage</span><a href="https://www.capcut.com/" target="_blank" rel="noopener">Ouvrir CapCut →</a></article>
 <article class="card"><div class="ico">🔎</div><h3>11. Research Studio</h3><p>Recherche documentaire, vérification des sources, idées et étude de sujets.</p><span class="tag">Recherche</span><a href="https://www.google.com/" target="_blank" rel="noopener">Rechercher sur le Web →</a></article>
 <article class="card"><div class="ico">💻</div><h3>12. Developer & Academy</h3><p>Code, sites web, applications, apprentissage de l’IA et parcours pratiques.</p><span class="tag">Apprendre et construire</span><a href="https://www.freecodecamp.org/learn/" target="_blank" rel="noopener">Commencer à apprendre →</a></article>
+</section>
+
+<section class="box" id="connections">
+<div class="pill">HT MIGNON AI · CONNECTEURS SÉCURISÉS</div>
+<h2>Connexions des moteurs IA</h2>
+<p>Vérifie quels fournisseurs sont configurés côté serveur. Les clés restent dans les secrets Supabase et ne sont jamais envoyées au navigateur.</p>
+<div class="row"><button id="connectionRefresh" type="button">Vérifier les connexions</button></div>
+<div id="connectionStatus" class="output" aria-live="polite">Connecte-toi puis vérifie les connexions.</div>
+<div class="grid" id="connectionCards" style="margin-top:14px">
+<article class="card"><div class="ico">🎬</div><h3>JSON2Video</h3><p>Option vidéo à quota gratuit annoncé de 600 secondes, sans carte bancaire.</p><span class="tag">Clé requise : JSON2VIDEO_API_KEY</span><a href="https://json2video.com/get-api-key/" target="_blank" rel="noopener">Créer une clé gratuite →</a></article>
+<article class="card"><div class="ico">🎵</div><h3>MusicOrb</h3><p>API musicale avec offre gratuite annoncée : 100 requêtes par jour et 10 par minute.</p><span class="tag">Clé requise : MUSICORB_API_KEY</span><a href="https://www.musicorb.ai/developers" target="_blank" rel="noopener">Ouvrir le portail développeur →</a></article>
+<article class="card"><div class="ico">🖼️</div><h3>Image Studio</h3><p>Le moteur texte est prêt. La génération d'images via OpenRouter n'a actuellement pas de modèle gratuit répertorié.</p><span class="tag">Génération directe à choisir</span><a href="https://openrouter.ai/docs/guides/overview/multimodal/image-generation" target="_blank" rel="noopener">Voir les modèles et tarifs →</a></article>
+<article class="card"><div class="ico">✨</div><h3>PixVerse API</h3><p>Option image/vidéo puissante. API distincte de la connexion PixVerse de ChatGPT et facturation par crédits.</p><span class="tag">Option à activer plus tard</span><a href="https://platform.pixverse.ai/api-key" target="_blank" rel="noopener">Portail API PixVerse →</a></article>
+<article class="card"><div class="ico">🎭</div><h3>HeyGen API</h3><p>La connexion HeyGen dans ChatGPT est disponible, mais son API externe utilise un solde séparé et payant.</p><span class="tag">Option payante · non activée</span><a href="https://platform.heygen.com/api-keys" target="_blank" rel="noopener">Gérer une clé API →</a></article>
+<article class="card"><div class="ico">🧠</div><h3>OpenRouter</h3><p>Moteur de conversation HT Mignon AI déjà configuré côté serveur.</p><span class="tag">Clé requise : OPENROUTER_API_KEY</span></article>
+</div>
+<div class="notice">Pour connecter un fournisseur, crée sa clé sur son site puis ajoute-la dans Supabase → Project Settings → Edge Functions → Secrets. Ne colle jamais une clé API dans le chat ni dans le code GitHub. Les générations qui consomment des crédits seront lancées uniquement après ton clic de confirmation.</div>
 </section>
 
 <section class="box" id="studio-workbench">
@@ -321,6 +338,33 @@ researchRun.addEventListener("click", async () => {
     aiEl("researchStatus").textContent = "Erreur : " + (e.message || "recherche impossible.");
   } finally { researchRun.disabled = false; }
 });
+// Vérification des clés fournisseurs côté serveur, sans jamais les exposer au navigateur
+const connectionRefresh=aiEl("connectionRefresh");
+connectionRefresh.addEventListener("click",async()=>{
+ connectionRefresh.disabled=true;aiEl("connectionStatus").textContent="Vérification sécurisée en cours…";
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session?.user)throw new Error("Connecte-toi d'abord.");
+  const {data,error}=await supabase.functions.invoke("studio-connections",{body:{}});
+  if(error)throw new Error(data?.error||error.message||"Vérification impossible.");
+  if(data?.error)throw new Error(data.error);
+  const labels={openrouter:"OpenRouter",json2video:"JSON2Video",musicorb:"MusicOrb",pixverse:"PixVerse API",heygen:"HeyGen API"};
+  const entries=Object.entries(labels);
+  for(const [key,label] of entries){
+   const card=[...aiEl("connectionCards").querySelectorAll(".card")].find(c=>c.querySelector("h3")?.textContent===label);
+   if(!card)continue;
+   let state=card.querySelector(".connection-state");
+   if(!state){state=document.createElement("span");state.className="tag connection-state";card.append(state);}
+   const ready=Boolean(data.providers?.[key]);
+   state.textContent=ready?"Clé détectée côté serveur":"Clé non configurée";
+   state.style.borderColor=ready?"#56d6a0":"#ffc857";
+   state.style.color=ready?"#56d6a0":"#ffc857";
+  }
+  aiEl("connectionStatus").textContent="Vérification terminée · "+entries.filter(([key])=>data.providers?.[key]).length+" fournisseur(s) configuré(s) sur "+entries.length+". Aucune clé secrète n'a été affichée.";
+ }catch(e){aiEl("connectionStatus").textContent="Erreur : "+(e.message||"vérification impossible.");}
+ finally{connectionRefresh.disabled=false;}
+});
+
 // Studios spécialisés : génération textuelle via le moteur sécurisé ai-chat
 const workbenchProfiles = {
   image: {mode:"creative",title:"Image Studio",instruction:"Agis comme un directeur artistique et ingénieur de prompts visuels. Transforme la demande en un concept clair puis fournis un prompt image détaillé, positif, précis et directement utilisable dans un générateur d'images. Précise sujet, composition, décor, lumière, palette, style, cadrage, format et éléments à éviter. Ne prétends pas avoir généré une image."},
