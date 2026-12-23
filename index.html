@@ -25,6 +25,19 @@ header{padding:15px max(18px,calc((100% - 1120px)/2));display:flex;align-items:c
 <div class="actions"><a class="btn" href="#atelier">Lancer un projet</a><a class="btn secondary" href="#studios">Explorer les studios</a><button class="secondary" id="install" hidden>Installer l’application</button></div>
 </section>
 
+
+<section class="box" id="account">
+<div class="pill">HT MIGNON AI · COMPTE SÉCURISÉ</div>
+<h2>Mon espace de travail</h2>
+<p>Crée un compte ou connecte-toi pour sauvegarder tes espaces de travail et préparer les prochaines fonctions de HT Mignon AI.</p>
+<label for="accountEmail">Adresse e-mail</label><input id="accountEmail" type="email" autocomplete="email" placeholder="Ton adresse e-mail">
+<label for="accountPassword">Mot de passe</label><input id="accountPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Au moins 8 caractères">
+<div class="row"><button id="signUp">Créer mon compte</button><button class="secondary" id="signIn">Me connecter</button></div>
+<div class="row"><button class="secondary" id="signOut" hidden>Me déconnecter</button></div>
+<div class="output" id="accountStatus" aria-live="polite">Connexion Supabase prête. Connecte-toi ou crée ton compte.</div>
+<div class="notice">Utilise une adresse e-mail à laquelle tu as accès. Si la confirmation par e-mail est activée, valide le message reçu avant de te connecter. Ne partage jamais ton mot de passe.</div>
+</section>
+
 <div class="section-head" id="studios"><h2>Les studios de création</h2><p>12 espaces spécialisés</p></div>
 <section class="grid">
 <article class="card"><div class="ico">🖼️</div><h3>1. Image Studio</h3><p>Concept art, affiches, portraits, décors, images photoréalistes et illustrations.</p><span class="tag">Création visuelle</span><a href="https://chatgpt.com/" target="_blank" rel="noopener">Ouvrir un outil d’image →</a></article>
@@ -135,4 +148,61 @@ byId('copy').addEventListener('click',async()=>{const t=byId('answer').textConte
 byId('socialPrepare').addEventListener('click',()=>{const brief=byId('socialBrief').value.trim();const platforms=[...byId('socialPlatforms').selectedOptions].map(o=>o.value);if(!brief){byId('socialAnswer').textContent='Décris d’abord la campagne à préparer.';return;}const targets=platforms.length?platforms.join(', '):'À déterminer';byId('socialAnswer').textContent='BRIEF HT MIGNON AI SOCIAL MANAGER\\n\\nCAMPAGNE : '+brief+'\\nPLATEFORMES : '+targets+'\\n\\nPrépare un contenu original et adapte séparément le format, le ton, la durée, la légende, les hashtags et l’appel à l’action pour chaque plateforme. Propose un calendrier de publication et une liste de vérifications des droits et de la qualité. Ne publie rien, ne programme rien et n’envoie aucun message. Présente chaque version comme un brouillon à soumettre au propriétaire pour validation explicite.';});
 byId('socialCopy').addEventListener('click',async()=>{const t=byId('socialAnswer').textContent;if(!t||t.startsWith('La campagne préparée'))return;try{await navigator.clipboard.writeText(t);byId('socialCopy').textContent='Copié ✓';setTimeout(()=>byId('socialCopy').textContent='Copier le brief',1800)}catch{byId('socialAnswer').textContent=t+'\\n\\nSélectionne le texte pour le copier.'}});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script></body></html>
+</script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const supabase = createClient("https://dimgknktdyvslxvrsvem.supabase.co", "sb_publishable_gcN7xgEo9Ic97dMnOoqSKw_nMgby6Im");
+const status = document.getElementById("accountStatus");
+const emailInput = document.getElementById("accountEmail");
+const passwordInput = document.getElementById("accountPassword");
+const signOutButton = document.getElementById("signOut");
+async function ensureWorkspace(user) {
+  const { data: existing, error: readError } = await supabase.from("social_workspaces").select("id,name").eq("owner_id",user.id).limit(1);
+  if (readError) throw readError;
+  if (existing && existing.length) return existing[0];
+  const { data, error } = await supabase.from("social_workspaces").insert({owner_id:user.id,name:"HT Mignon AI"}).select("id,name").single();
+  if (error) throw error;
+  return data;
+}
+async function showSession(session) {
+  if (!session?.user) {
+    status.textContent = "Tu n'es pas connecté. Crée un compte ou connecte-toi.";
+    signOutButton.hidden = true;
+    return;
+  }
+  signOutButton.hidden = false;
+  try {
+    const workspace = await ensureWorkspace(session.user);
+    status.textContent = "Connecté : " + session.user.email + "\nEspace prêt : " + workspace.name + ".";
+  } catch (error) {
+    status.textContent = "Connecté, mais l'espace n'a pas pu être initialisé : " + (error.message || "erreur inconnue");
+  }
+}
+document.getElementById("signUp").addEventListener("click", async () => {
+  const email=emailInput.value.trim(), password=passwordInput.value;
+  if(!email || password.length<8){status.textContent="Entre une adresse e-mail valide et un mot de passe d'au moins 8 caractères.";return;}
+  status.textContent="Création du compte en cours…";
+  const {data,error}=await supabase.auth.signUp({email,password});
+  if(error){status.textContent="Inscription impossible : "+error.message;return;}
+  if(data.session) await showSession(data.session);
+  else status.textContent="Compte créé. Vérifie ta boîte e-mail et confirme ton adresse, puis connecte-toi.";
+});
+document.getElementById("signIn").addEventListener("click", async () => {
+  const email=emailInput.value.trim(), password=passwordInput.value;
+  if(!email || !password){status.textContent="Entre ton adresse e-mail et ton mot de passe.";return;}
+  status.textContent="Connexion en cours…";
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error){status.textContent="Connexion impossible : "+error.message;return;}
+  await showSession(data.session);
+});
+signOutButton.addEventListener("click",async()=>{
+  const {error}=await supabase.auth.signOut();
+  status.textContent=error?"Erreur de déconnexion : "+error.message:"Déconnexion effectuée.";
+  signOutButton.hidden=true;
+});
+const {data:{session}}=await supabase.auth.getSession();
+await showSession(session);
+supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);});
+</script>
+
+</body></html>
