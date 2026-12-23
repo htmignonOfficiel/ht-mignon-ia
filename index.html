@@ -14,6 +14,7 @@ header{padding:15px max(18px,calc((100% - 1120px)/2));display:flex;align-items:c
 .box{margin-top:22px;background:linear-gradient(145deg,var(--panel),#0b1b30);border:1px solid var(--line);border-radius:19px;padding:18px}.box h2{margin:0 0 5px}.box p{margin:6px 0;color:var(--muted)}label{display:block;font-weight:700;margin:13px 0 6px}textarea,input,select{width:100%;background:#071426;color:white;border:1px solid #365474;border-radius:12px;padding:12px;font:inherit}textarea{min-height:90px;resize:vertical}select{min-height:46px}.row button{flex:1}.output{white-space:pre-wrap;margin-top:14px;padding:14px;border-radius:12px;background:#071426;border:1px solid #294563;color:#dbeaff;min-height:50px}.notice{border-left:3px solid var(--gold);padding:10px 13px;background:#ffc85712;border-radius:8px;color:#e7d7b4;font-size:.87rem;margin-top:13px}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.step{padding:12px;border-radius:12px;background:#071426;border:1px solid #294563}.step b{display:block;color:var(--gold);font-size:.85rem}.step span{font-size:.82rem;color:var(--muted)}.pill{font-size:.72rem;color:var(--green);font-weight:800}.small{font-size:.8rem;color:var(--muted)}footer{text-align:center;color:var(--muted);padding:30px 10px}
 @media(max-width:520px){header{padding:12px 15px}.topright{font-size:.72rem}.wrap{padding:18px 13px 45px}.card{min-height:155px}.hero{border-radius:19px}}
 nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:auto;padding:10px max(14px,calc((100% - 1120px)/2));background:#091a2deF;border-bottom:1px solid #ffffff18;scrollbar-width:thin}nav.quicknav a{white-space:nowrap;text-decoration:none;color:#d8e8fb;border:1px solid #365474;border-radius:999px;padding:7px 11px;font-size:.78rem;font-weight:750}nav.quicknav a:hover{border-color:var(--gold);color:var(--gold)}section[id]{scroll-margin-top:115px}.section-kicker{color:var(--gold);font-size:.72rem;font-weight:850;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:5px}@media(max-width:520px){nav.quicknav{top:51px;padding:8px 12px}nav.quicknav a{font-size:.73rem}}
+.ai-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.72fr);gap:13px}.ai-messages{display:flex;flex-direction:column;gap:9px;max-height:340px;overflow:auto;padding:10px;background:#071426;border:1px solid #294563;border-radius:13px}.ai-message{padding:10px 12px;border-radius:12px;background:#142d4b;white-space:pre-wrap;overflow-wrap:anywhere}.ai-message.user{border-left:3px solid var(--blue)}.ai-message.assistant{border-left:3px solid var(--gold)}.ai-message small{display:block;color:var(--muted);font-size:.7rem;margin-bottom:4px}.ai-side{background:#071426;border:1px solid #294563;border-radius:13px;padding:13px}@media(max-width:720px){.ai-shell{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -70,6 +71,31 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <article class="card"><div class="ico">🎞️</div><h3>10. Editing Studio</h3><p>Montage, rythme, transitions, sous-titres, formats verticaux et exports.</p><span class="tag">Montage</span><a href="https://www.capcut.com/" target="_blank" rel="noopener">Ouvrir CapCut →</a></article>
 <article class="card"><div class="ico">🔎</div><h3>11. Research Studio</h3><p>Recherche documentaire, vérification des sources, idées et étude de sujets.</p><span class="tag">Recherche</span><a href="https://www.google.com/" target="_blank" rel="noopener">Rechercher sur le Web →</a></article>
 <article class="card"><div class="ico">💻</div><h3>12. Developer & Academy</h3><p>Code, sites web, applications, apprentissage de l’IA et parcours pratiques.</p><span class="tag">Apprendre et construire</span><a href="https://www.freecodecamp.org/learn/" target="_blank" rel="noopener">Commencer à apprendre →</a></article>
+</section>
+
+<section class="box" id="ai-assistant">
+<div class="pill">HT MIGNON AI · INTELLIGENCE CORE</div>
+<h2>AI Assistant Studio</h2>
+<p>Ton espace central pour organiser tes conversations, préparer des demandes précises et conserver ton historique privé.</p>
+<div class="ai-shell">
+<div>
+<label for="aiMode">Mode de travail</label>
+<select id="aiMode"><option value="assistant">Assistant général</option><option value="writing">Rédaction professionnelle</option><option value="coding">Programmation & développement</option><option value="research">Recherche & analyse</option><option value="business">Business & stratégie</option><option value="creative">Création & imagination</option></select>
+<label for="aiPrompt">Que veux-tu accomplir ?</label>
+<textarea id="aiPrompt" maxlength="30000" placeholder="Écris ta question, ton idée, ton problème ou colle ton code ici…"></textarea>
+<div class="row"><button id="aiSave">Enregistrer dans l'historique</button><button class="secondary" id="aiPrepare">Préparer une instruction IA</button></div>
+<div class="row"><button class="secondary" id="aiCopy" type="button">Copier l'instruction</button><button class="secondary" id="aiNew" type="button">Nouvelle conversation</button></div>
+<div class="output" id="aiPrepared" aria-live="polite">Ton instruction professionnelle apparaîtra ici.</div>
+</div>
+<aside class="ai-side">
+<h3 style="margin-top:0">Mes conversations</h3>
+<label for="aiThreadSelect">Historique sauvegardé</label>
+<select id="aiThreadSelect"><option value="">Aucune conversation chargée</option></select>
+<div class="ai-messages" id="aiMessages" aria-live="polite"><div class="small">Connecte-toi pour retrouver tes conversations.</div></div>
+<div class="small" id="aiStatus" style="margin-top:10px">Historique privé lié à ton compte.</div>
+</aside>
+</div>
+<div class="notice">État actuel : l'espace de conversation et l'historique cloud sont opérationnels. Le moteur qui génère automatiquement les réponses IA nécessite encore une connexion serveur à un fournisseur de modèles. Aucune fausse réponse n'est simulée et aucune clé secrète ne doit être placée dans le navigateur.</div>
 </section>
 
 <section class="box" id="atelier">
@@ -170,6 +196,21 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serv
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase = createClient("https://dimgknktdyvslxvrsvem.supabase.co", "sb_publishable_gcN7xgEo9Ic97dMnOoqSKw_nMgby6Im");
+let activeAIThread = null;
+const aiModeNames={assistant:"Assistant général",writing:"Rédaction professionnelle",coding:"Programmation & développement",research:"Recherche & analyse",business:"Business & stratégie",creative:"Création & imagination"};
+const aiModeInstructions={assistant:"Agis comme un assistant polyvalent, précis et honnête. Structure la réponse et signale les incertitudes.",writing:"Agis comme un rédacteur professionnel. Produis un texte clair, naturel, adapté au public et prêt à utiliser.",coding:"Agis comme un ingénieur logiciel senior et un pédagogue. Analyse avant de proposer du code complet, sécurisé et testable.",research:"Agis comme un analyste rigoureux. Distingue faits, hypothèses et recommandations, et demande des sources vérifiables.",business:"Agis comme un conseiller en stratégie d'entreprise. Propose un plan réaliste, priorisé et mesurable.",creative:"Agis comme un directeur créatif. Propose des concepts originaux, cohérents et détaillés."};
+const aiEl=id=>document.getElementById(id);
+function showAIMessages(rows){const box=aiEl("aiMessages");box.innerHTML="";if(!rows.length){box.innerHTML='<div class="small">Aucun message dans cette conversation.</div>';return;}for(const m of rows){const el=document.createElement("div");el.className="ai-message "+m.role;const who=document.createElement("small");who.textContent=m.role==="user"?"MOI":m.role==="assistant"?"HT MIGNON AI":"SYSTÈME";const body=document.createElement("div");body.textContent=m.content;el.append(who,body);box.append(el);}box.scrollTop=box.scrollHeight;}
+async function loadAIThreads(){await loadAIThreads();
+const {data:{session}}=await supabase.auth.getSession();const select=aiEl("aiThreadSelect");if(!session?.user){select.innerHTML='<option value="">Connecte-toi pour afficher ton historique</option>';showAIMessages([]);return;}const {data,error}=await supabase.from("ai_threads").select("id,title,mode,updated_at").order("updated_at",{ascending:false}).limit(50);if(error){aiEl("aiStatus").textContent="Erreur historique : "+error.message;return;}select.innerHTML='<option value="">Choisir une conversation…</option>';for(const t of data){const o=document.createElement("option");o.value=t.id;o.textContent=t.title+" · "+(aiModeNames[t.mode]||t.mode);select.append(o);}if(activeAIThread&&data.some(t=>t.id===activeAIThread)){select.value=activeAIThread;await loadAIMessages(activeAIThread);}aiEl("aiStatus").textContent=data.length+" conversation(s) sauvegardée(s).";}
+async function loadAIMessages(threadId){if(!threadId){showAIMessages([]);return;}const {data,error}=await supabase.from("ai_messages").select("id,role,content,created_at").eq("thread_id",threadId).order("created_at",{ascending:true}).limit(200);if(error){aiEl("aiStatus").textContent="Impossible de charger les messages : "+error.message;return;}showAIMessages(data||[]);}
+async function createAIThread(firstMessage){const {data:{session}}=await supabase.auth.getSession();if(!session?.user)throw new Error("Connecte-toi d'abord.");const mode=aiEl("aiMode").value;const title=(firstMessage.trim().replace(/\s+/g," ").slice(0,58)||"Nouvelle conversation");const {data,error}=await supabase.from("ai_threads").insert({owner_id:session.user.id,title,mode}).select("id").single();if(error)throw error;activeAIThread=data.id;return data.id;}
+aiEl("aiThreadSelect").addEventListener("change",async()=>{activeAIThread=aiEl("aiThreadSelect").value||null;await loadAIMessages(activeAIThread);});
+aiEl("aiNew").addEventListener("click",()=>{activeAIThread=null;aiEl("aiThreadSelect").value="";aiEl("aiPrompt").value="";showAIMessages([]);aiEl("aiStatus").textContent="Nouvelle conversation prête. Écris ton premier message.";});
+aiEl("aiSave").addEventListener("click",async()=>{const content=aiEl("aiPrompt").value.trim();if(!content){aiEl("aiStatus").textContent="Écris d'abord ton message.";return;}aiEl("aiStatus").textContent="Enregistrement…";try{const {data:{session}}=await supabase.auth.getSession();if(!session?.user)throw new Error("Connecte-toi pour sauvegarder ton historique.");if(!activeAIThread)await createAIThread(content);const {error}=await supabase.from("ai_messages").insert({thread_id:activeAIThread,owner_id:session.user.id,role:"user",content});if(error)throw error;aiEl("aiPrompt").value="";await loadAIThreads();aiEl("aiStatus").textContent="Message sauvegardé dans ton historique privé."; }catch(e){aiEl("aiStatus").textContent="Erreur : "+e.message;}});
+aiEl("aiPrepare").addEventListener("click",()=>{const content=aiEl("aiPrompt").value.trim();if(!content){aiEl("aiPrepared").textContent="Écris d'abord ta demande.";return;}const mode=aiEl("aiMode").value;aiEl("aiPrepared").textContent="RÔLE : Tu es HT Mignon AI, un assistant expert.\nMODE : "+aiModeNames[mode]+"\nINSTRUCTIONS : "+aiModeInstructions[mode]+"\n\nDEMANDE DE L'UTILISATEUR :\n"+content+"\n\nFORMAT ATTENDU : Réponse structurée, concrète, adaptée au niveau de l'utilisateur. Ne prétends jamais avoir effectué une action qui n'a pas été exécutée. Signale les limites et demande une précision si une information essentielle manque.";});
+aiEl("aiCopy").addEventListener("click",async()=>{const t=aiEl("aiPrepared").textContent;if(!t||t==="Ton instruction professionnelle apparaîtra ici.")return;try{await navigator.clipboard.writeText(t);aiEl("aiStatus").textContent="Instruction copiée."; }catch{aiEl("aiStatus").textContent="Sélectionne le texte pour le copier."; }});
+
 const status = document.getElementById("accountStatus");
 const emailInput = document.getElementById("accountEmail");
 const passwordInput = document.getElementById("accountPassword");
@@ -261,7 +302,7 @@ signOutButton.addEventListener("click",async()=>{
 });
 const {data:{session}}=await supabase.auth.getSession();
 await showSession(session);
-supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);});
+supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);loadAIThreads();});
 </script>
 
 </body></html>
