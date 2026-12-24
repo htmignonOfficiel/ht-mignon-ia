@@ -60,7 +60,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 \n<div class="section-head" id="studios"><h2>Les studios de création</h2><p>12 espaces spécialisés</p></div>
 <section class="grid">
 <article class="card"><div class="ico">🖼️</div><h3>1. Image Studio</h3><p>Concept art, affiches, portraits, décors, images photoréalistes et illustrations.</p><span class="tag">Création visuelle</span><a href="#studio-workbench">Ouvrir le studio IA ↓</a></article>
-<article class="card"><div class="ico">🎬</div><h3>2. Video Studio</h3><p>Génération vidéo, mouvements de caméra, plans cinématographiques et clips.</p><span class="tag">Vidéo IA</span><a href="#studio-workbench">Préparer une vidéo ↓</a></article>
+<article class="card"><div class="ico">🎬</div><h3>2. Video Studio</h3><p>Génération vidéo, mouvements de caméra, plans cinématographiques et clips.</p><span class="tag">Vidéo IA · JSON2Video</span><a id="video-studio-link" href="#json2video-panel">Accéder à la génération vidéo ↓</a></article>
 <article class="card"><div class="ico">📺</div><h3>3. Series & Drama Studio</h3><p>Développez des séries, drames, épisodes, saisons, intrigues et fins à suspense.</p><span class="tag">Préproduction</span><a href="#studio-workbench">Ouvrir l’atelier IA ↓</a></article>
 <article class="card"><div class="ico">🧑‍🎤</div><h3>4. Character Studio</h3><p>Fiches de personnages, apparence, vêtements, personnalité et continuité visuelle.</p><span class="tag">Cohérence des personnages</span><a href="#studio-workbench">Ouvrir l’atelier IA ↓</a></article>
 <article class="card"><div class="ico">✍️</div><h3>5. Script & Storyboard</h3><p>Dialogues, découpage scène par scène, plans, lieux, actions et indications de jeu.</p><span class="tag">Écriture cinéma</span><a href="#studio-workbench">Ouvrir l’atelier IA ↓</a></article>
@@ -351,6 +351,12 @@ researchRun.addEventListener("click", async () => {
     aiEl("researchStatus").textContent = "Erreur : " + (e.message || "recherche impossible.");
   } finally { researchRun.disabled = false; }
 });
+// Accès direct depuis la carte Video Studio : sélectionne le bon moteur et affiche le panneau vidéo.
+aiEl("video-studio-link").addEventListener("click", () => {
+  aiEl("workbenchType").value = "video";
+  setTimeout(() => aiEl("json2video-panel").scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+});
+
 // Intégration JSON2Video : estimation gratuite, génération avec confirmation, suivi du rendu
 let activeJson2VideoReel = null;
 let json2VideoEstimate = null;
