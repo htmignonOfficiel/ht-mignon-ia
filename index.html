@@ -111,6 +111,8 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
  <div class="pill">GÉNÉRATION VIDÉO · JSON2VIDEO</div>
  <h3>Transformer ton idée en vidéo</h3>
  <p>Vidéo verticale de 30 secondes, en français, avec images, voix, musique et sous-titres.</p>
+ <label for="json2videoIdea">Décris ton idée de vidéo</label>
+ <textarea id="json2videoIdea" maxlength="4000" rows="5" placeholder="Ex. Junior trouve un billet mystérieux dans son quartier..."></textarea>
  <div class="row">
   <button id="videoEstimate" type="button">1. Vérifier le coût</button>
   <button id="videoGenerate" type="button" disabled>2. Générer la vidéo</button>
@@ -369,7 +371,7 @@ async function callJson2Video(payload) {
   return data;
 }
 aiEl("videoEstimate").addEventListener("click", async () => {
-  const idea = aiEl("workbenchBrief").value.trim();
+  const idea = aiEl("json2videoIdea").value.trim();
   if (!idea) { aiEl("videoStatus").textContent = "Écris d'abord ton idée dans le champ du Video Studio."; return; }
   const btn = aiEl("videoEstimate"); btn.disabled = true;
   aiEl("videoStatus").textContent = "Vérification du coût auprès de JSON2Video…";
@@ -385,7 +387,7 @@ aiEl("videoEstimate").addEventListener("click", async () => {
 });
 aiEl("videoGenerate").addEventListener("click", async () => {
   if (!json2VideoEstimate) { aiEl("videoStatus").textContent = "Vérifie d'abord le coût."; return; }
-  if (aiEl("workbenchBrief").value.trim() !== json2VideoEstimate.idea) {
+  if (aiEl("json2videoIdea").value.trim() !== json2VideoEstimate.idea) {
     aiEl("videoStatus").textContent = "Ton idée a changé. Vérifie de nouveau le coût avant de générer."; json2VideoEstimate = null; aiEl("videoGenerate").disabled = true; return;
   }
   const cost = json2VideoEstimate.credits;
@@ -457,7 +459,7 @@ const workbenchProfiles = {
   developer: {mode:"coding",title:"Developer Studio",instruction:"Agis comme un ingénieur logiciel senior et pédagogue. Clarifie l'architecture, propose une solution gratuite en priorité, puis fournis le code complet prêt à copier lorsque la demande le permet, avec fichiers, installation, sécurité et tests. Ne prétends pas avoir déployé ou exécuté le code."}
 };
 aiEl("workbenchRun").addEventListener("click",async()=>{
- const type=aiEl("workbenchType").value, brief=aiEl("workbenchBrief").value.trim(), profile=workbenchProfiles[type];
+ const type=aiEl("workbenchType").value, brief=aiEl("json2videoIdea").value.trim(), profile=workbenchProfiles[type];
  if(!brief){aiEl("workbenchStatus").textContent="Décris d'abord ton projet.";return;}
  const button=aiEl("workbenchRun");button.disabled=true;aiEl("workbenchOutput").textContent="";aiEl("workbenchStatus").textContent="Le studio prépare ton résultat…";
  try{
