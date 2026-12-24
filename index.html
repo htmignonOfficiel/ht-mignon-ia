@@ -107,6 +107,19 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <div class="small" id="workbenchStatus" aria-live="polite">Connecte-toi pour utiliser les studios et sauvegarder tes créations textuelles.</div>
 <div class="output" id="workbenchOutput" aria-live="polite">Le résultat de ton studio apparaîtra ici.</div>
 <div class="row"><button class="secondary" id="workbenchCopy" type="button">Copier le résultat</button></div>
+<div class="box" id="json2video-panel" style="margin-top:16px">
+ <div class="pill">GÉNÉRATION VIDÉO · JSON2VIDEO</div>
+ <h3>Transformer ton idée en vidéo</h3>
+ <p>Vidéo verticale de 30 secondes, en français, avec images, voix, musique et sous-titres.</p>
+ <div class="row">
+  <button id="videoEstimate" type="button">1. Vérifier le coût</button>
+  <button id="videoGenerate" type="button" disabled>2. Générer la vidéo</button>
+  <button class="secondary" id="videoCheck" type="button" disabled>Actualiser le statut</button>
+ </div>
+ <div class="output" id="videoStatus" aria-live="polite">Décris ton idée dans le champ du Video Studio, puis vérifie le coût. Aucune génération ne démarre à cette étape.</div>
+ <div id="videoResult"></div>
+ <div class="notice">Une vidéo photo coûte 100 crédits. Le bouton de génération demandera une confirmation avant toute dépense. La vérification du coût ne consomme aucun crédit.</div>
+</div>
 <div class="notice">Cette première connexion utilise le moteur OpenRouter déjà configuré. Elle génère des prompts, scripts, paroles, plans et du code. La génération directe de fichiers image, vidéo ou audio nécessitera ensuite une API spécialisée et éventuellement des crédits ; aucun achat n'est lancé ici.</div>
 </section>
 
@@ -338,6 +351,71 @@ researchRun.addEventListener("click", async () => {
     aiEl("researchStatus").textContent = "Erreur : " + (e.message || "recherche impossible.");
   } finally { researchRun.disabled = false; }
 });
+// Intégration JSON2Video : estimation gratuite, génération avec confirmation, suivi du rendu
+let activeJson2VideoReel = null;
+let json2VideoEstimate = null;
+async function callJson2Video(payload) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error("Connecte-toi d'abord.");
+  const { data, error } = await supabase.functions.invoke("json2video-studio", { body: payload });
+  if (error) throw new Error(data?.error || error.message || "Service vidéo indisponible.");
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+aiEl("videoEstimate").addEventListener("click", async () => {
+  const idea = aiEl("workbenchBrief").value.trim();
+  if (!idea) { aiEl("videoStatus").textContent = "Écris d'abord ton idée dans le champ du Video Studio."; return; }
+  const btn = aiEl("videoEstimate"); btn.disabled = true;
+  aiEl("videoStatus").textContent = "Vérification du coût auprès de JSON2Video…";
+  try {
+    const data = await callJson2Video({ action: "dry_run", idea });
+    json2VideoEstimate = { idea, credits: data.credits, balance: data.balance };
+    aiEl("videoStatus").textContent = "Estimation prête : " + data.credits + " crédits requis" + (data.balance !== undefined ? " · Solde disponible : " + data.balance + " crédits" : "") + ". Aucune dépense effectuée.";
+    aiEl("videoGenerate").disabled = false;
+  } catch (e) {
+    json2VideoEstimate = null; aiEl("videoGenerate").disabled = true;
+    aiEl("videoStatus").textContent = "Erreur : " + (e.message || "estimation impossible.");
+  } finally { btn.disabled = false; }
+});
+aiEl("videoGenerate").addEventListener("click", async () => {
+  if (!json2VideoEstimate) { aiEl("videoStatus").textContent = "Vérifie d'abord le coût."; return; }
+  if (aiEl("workbenchBrief").value.trim() !== json2VideoEstimate.idea) {
+    aiEl("videoStatus").textContent = "Ton idée a changé. Vérifie de nouveau le coût avant de générer."; json2VideoEstimate = null; aiEl("videoGenerate").disabled = true; return;
+  }
+  const cost = json2VideoEstimate.credits;
+  if (!window.confirm("Confirmer la génération d'une vidéo photo ? Coût estimé : " + cost + " crédits JSON2Video. Cette action démarre le rendu.")) return;
+  const btn = aiEl("videoGenerate"); btn.disabled = true; aiEl("videoStatus").textContent = "Envoi de la demande à JSON2Video…";
+  try {
+    const data = await callJson2Video({ action: "create", idea: json2VideoEstimate.idea, confirmed: true });
+    const reel = data.reel || {};
+    activeJson2VideoReel = reel.id || null;
+    aiEl("videoStatus").textContent = "Demande acceptée par JSON2Video. ID : " + (activeJson2VideoReel || "non fourni") + " · Statut : " + (reel.status || "en cours") + ". Le rendu peut prendre environ 1 à 2 minutes.";
+    aiEl("videoCheck").disabled = !activeJson2VideoReel;
+    aiEl("videoResult").replaceChildren();
+    json2VideoEstimate = null;
+  } catch (e) {
+    aiEl("videoStatus").textContent = "Erreur : " + (e.message || "génération impossible.");
+    btn.disabled = false;
+  }
+});
+aiEl("videoCheck").addEventListener("click", async () => {
+  if (!activeJson2VideoReel) return;
+  const btn = aiEl("videoCheck"); btn.disabled = true; aiEl("videoStatus").textContent = "Lecture du statut du rendu…";
+  try {
+    const data = await callJson2Video({ action: "status", reel_id: activeJson2VideoReel });
+    const reel = data.reel || {};
+    aiEl("videoStatus").textContent = "Statut : " + (reel.status || "inconnu") + " · Étape : " + (reel.stage || "—") + (reel.title ? " · " + reel.title : "");
+    if (reel.video?.url && reel.status === "done") {
+      const link = document.createElement("a"); link.href = reel.video.download_url || reel.video.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.className = "btn"; link.textContent = "Ouvrir / télécharger la vidéo";
+      aiEl("videoResult").replaceChildren(link);
+      aiEl("videoStatus").textContent += " · Vidéo terminée.";
+    } else if (reel.status === "error") {
+      aiEl("videoStatus").textContent += " · " + (reel.error?.message || "Le rendu a échoué.");
+    }
+  } catch (e) { aiEl("videoStatus").textContent = "Erreur : " + (e.message || "statut indisponible."); }
+  finally { btn.disabled = false; }
+});
+
 // Vérification des clés fournisseurs côté serveur, sans jamais les exposer au navigateur
 const connectionRefresh=aiEl("connectionRefresh");
 connectionRefresh.addEventListener("click",async()=>{
