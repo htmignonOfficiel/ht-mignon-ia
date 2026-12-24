@@ -115,7 +115,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
  <textarea id="json2videoIdea" maxlength="4000" rows="5" placeholder="Ex. Junior trouve un billet mystérieux dans son quartier..."></textarea>
  <div class="row">
   <button id="videoEstimate" type="button">1. Vérifier le coût</button>
-  <button id="videoGenerate" type="button" disabled>2. Générer la vidéo</button>
+  <button id="videoGenerate" type="button">2. Générer la vidéo</button>
   <button class="secondary" id="videoCheck" type="button" disabled>Actualiser le statut</button>
  </div>
  <div class="output" id="videoStatus" aria-live="polite">Décris ton idée dans le champ du Video Studio, puis vérifie le coût. Aucune génération ne démarre à cette étape.</div>
@@ -386,23 +386,46 @@ aiEl("videoEstimate").addEventListener("click", async () => {
   } finally { btn.disabled = false; }
 });
 aiEl("videoGenerate").addEventListener("click", async () => {
-  if (!json2VideoEstimate) { aiEl("videoStatus").textContent = "Vérifie d'abord le coût."; return; }
-  if (aiEl("json2videoIdea").value.trim() !== json2VideoEstimate.idea) {
-    aiEl("videoStatus").textContent = "Ton idée a changé. Vérifie de nouveau le coût avant de générer."; json2VideoEstimate = null; aiEl("videoGenerate").disabled = true; return;
+  const btn = aiEl("videoGenerate");
+  const status = aiEl("videoStatus");
+  const idea = aiEl("json2videoIdea").value.trim();
+  if (!idea) {
+    status.textContent = "Écris ton idée dans le champ ci-dessus avant de générer.";
+    aiEl("json2videoIdea").focus();
+    return;
   }
-  const cost = json2VideoEstimate.credits;
-  if (!window.confirm("Confirmer la génération d'une vidéo photo ? Coût estimé : " + cost + " crédits JSON2Video. Cette action démarre le rendu.")) return;
-  const btn = aiEl("videoGenerate"); btn.disabled = true; aiEl("videoStatus").textContent = "Envoi de la demande à JSON2Video…";
+  if (btn.dataset.busy === "1") return;
+  btn.dataset.busy = "1";
+  btn.disabled = true;
   try {
-    const data = await callJson2Video({ action: "create", idea: json2VideoEstimate.idea, confirmed: true });
-    const reel = data.reel || {};
-    activeJson2VideoReel = reel.id || null;
-    aiEl("videoStatus").textContent = "Demande acceptée par JSON2Video. ID : " + (activeJson2VideoReel || "non fourni") + " · Statut : " + (reel.status || "en cours") + ". Le rendu peut prendre environ 1 à 2 minutes.";
+    // Refaire automatiquement l'estimation si la page a été rechargée ou si l'idée a changé.
+    if (!json2VideoEstimate || json2VideoEstimate.idea !== idea) {
+      status.textContent = "Vérification du coût avant génération…";
+      const estimate = await callJson2Video({ action: "dry_run", idea });
+      json2VideoEstimate = { idea, credits: Number(estimate.credits), balance: estimate.balance };
+    }
+    const cost = json2VideoEstimate.credits;
+    if (!Number.isFinite(cost) || cost <= 0) throw new Error("JSON2Video n'a pas renvoyé un coût valide. Clique sur « Vérifier le coût » et réessaie.");
+    if (json2VideoEstimate.balance !== undefined && Number(json2VideoEstimate.balance) < cost) {
+      throw new Error("Solde insuffisant : " + json2VideoEstimate.balance + " crédits disponibles pour " + cost + " requis.");
+    }
+    const approved = window.confirm("Confirmer la génération de cette vidéo ?\nCoût : " + cost + " crédits JSON2Video.\nSolde estimé après génération : " + (json2VideoEstimate.balance !== undefined ? Number(json2VideoEstimate.balance) - cost : "à vérifier") + ".\nCette action démarre le rendu.");
+    if (!approved) {
+      status.textContent = "Génération annulée. Aucun crédit dépensé.";
+      return;
+    }
+    status.textContent = "Envoi de la demande à JSON2Video… Ne ferme pas cette page.";
+    const data = await callJson2Video({ action: "create", idea, confirmed: true });
+    const reel = data.reel || data;
+    activeJson2VideoReel = reel.id || reel.reel_id || data.reel_id || null;
+    status.textContent = "Demande acceptée par JSON2Video. ID : " + (activeJson2VideoReel || "non fourni") + " · Statut : " + (reel.status || data.status || "en cours") + ".";
     aiEl("videoCheck").disabled = !activeJson2VideoReel;
     aiEl("videoResult").replaceChildren();
     json2VideoEstimate = null;
   } catch (e) {
-    aiEl("videoStatus").textContent = "Erreur : " + (e.message || "génération impossible.");
+    status.textContent = "Échec de la génération : " + (e.message || "erreur inconnue") + ". Tu peux réessayer après vérification.";
+  } finally {
+    btn.dataset.busy = "0";
     btn.disabled = false;
   }
 });
