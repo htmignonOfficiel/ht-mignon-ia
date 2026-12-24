@@ -111,6 +111,12 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
  <div class="pill">GÉNÉRATION VIDÉO · JSON2VIDEO</div>
  <h3>Transformer ton idée en vidéo</h3>
  <p>Vidéo verticale de 30 secondes, en français, avec images, voix, musique et sous-titres.</p>
+ <label for="videoMode">Mode de création</label>
+ <select id="videoMode">
+  <option value="photo">Photo animée — 100 crédits · images avec mouvements de caméra</option>
+  <option value="motion">Cinéma animé complet — 1 200 crédits · scènes conçues et animées</option>
+ </select>
+ <p id="videoModeHelp">Photo animée : images avec panoramiques et zooms, narration, musique et sous-titres. Environ 1 à 2 minutes.</p>
  <label for="json2videoIdea">Décris ton idée de vidéo</label>
  <textarea id="json2videoIdea" maxlength="4000" rows="5" placeholder="Ex. Junior trouve un billet mystérieux dans son quartier..."></textarea>
  <div class="row">
@@ -120,7 +126,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
  </div>
  <div class="output" id="videoStatus" aria-live="polite">Décris ton idée dans le champ du Video Studio, puis vérifie le coût. Aucune génération ne démarre à cette étape.</div>
  <div id="videoResult"></div>
- <div class="notice">Une vidéo photo coûte 100 crédits. Le bouton de génération demandera une confirmation avant toute dépense. La vérification du coût ne consomme aucun crédit.</div>
+ <div class="notice">Le coût exact est vérifié auprès de JSON2Video avant chaque génération. Photo animée : 100 crédits. Cinéma animé complet : 1 200 crédits. Aucun crédit n’est dépensé par la vérification.</div>
 </div>
 <div class="notice">Cette première connexion utilise le moteur OpenRouter déjà configuré. Elle génère des prompts, scripts, paroles, plans et du code. La génération directe de fichiers image, vidéo ou audio nécessitera ensuite une API spécialisée et éventuellement des crédits ; aucun achat n'est lancé ici.</div>
 </section>
@@ -370,16 +376,26 @@ async function callJson2Video(payload) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+aiEl("videoMode").addEventListener("change", () => {
+  const mode = aiEl("videoMode").value;
+  aiEl("videoModeHelp").textContent = mode === "motion"
+    ? "Cinéma animé complet : chaque scène est conçue et animée dans un style cohérent, avec narration, musique et sous-titres. Environ 10 minutes. Ton solde doit couvrir les 1 200 crédits."
+    : "Photo animée : images avec panoramiques et zooms, narration, musique et sous-titres. Environ 1 à 2 minutes.";
+  json2VideoEstimate = null;
+  aiEl("videoStatus").textContent = "Mode modifié. Vérifie le coût avant toute génération.";
+  aiEl("videoGenerate").disabled = false;
+});
 aiEl("videoEstimate").addEventListener("click", async () => {
   const idea = aiEl("json2videoIdea").value.trim();
-  if (!idea) { aiEl("videoStatus").textContent = "Écris d'abord ton idée dans le champ du Video Studio."; return; }
+  const type = aiEl("videoMode").value;
+  if (!idea) { aiEl("videoStatus").textContent = "Écris d'abord ton idée de vidéo."; return; }
   const btn = aiEl("videoEstimate"); btn.disabled = true;
-  aiEl("videoStatus").textContent = "Vérification du coût auprès de JSON2Video…";
+  aiEl("videoStatus").textContent = "Vérification du coût du mode " + (type === "motion" ? "Cinéma animé complet" : "Photo animée") + "…";
   try {
-    const data = await callJson2Video({ action: "dry_run", idea });
-    json2VideoEstimate = { idea, credits: data.credits, balance: data.balance };
-    aiEl("videoStatus").textContent = "Estimation prête : " + data.credits + " crédits requis" + (data.balance !== undefined ? " · Solde disponible : " + data.balance + " crédits" : "") + ". Aucune dépense effectuée.";
-    aiEl("videoGenerate").disabled = false;
+    const data = await callJson2Video({ action: "dry_run", idea, type });
+    json2VideoEstimate = { idea, type, credits: Number(data.credits), balance: Number(data.balance) };
+    aiEl("videoStatus").textContent = "Estimation prête : " + data.credits + " crédits requis · Solde : " + data.balance + " crédits. " + (Number(data.balance) < Number(data.credits) ? "Solde insuffisant : aucune génération possible." : "Aucune dépense effectuée.");
+    aiEl("videoGenerate").disabled = Number(data.balance) < Number(data.credits);
   } catch (e) {
     json2VideoEstimate = null; aiEl("videoGenerate").disabled = true;
     aiEl("videoStatus").textContent = "Erreur : " + (e.message || "estimation impossible.");
@@ -393,6 +409,7 @@ document.addEventListener("click", async (event) => {
   if (btn.dataset.busy === "1") return;
   const status = aiEl("videoStatus");
   const idea = aiEl("json2videoIdea").value.trim();
+  const type = aiEl("videoMode").value;
   if (!idea) {
     status.textContent = "Écris ton idée dans le champ ci-dessus avant de générer.";
     aiEl("json2videoIdea").focus();
@@ -402,20 +419,20 @@ document.addEventListener("click", async (event) => {
   btn.disabled = true;
   status.textContent = "Clic reçu. Vérification de la connexion et du coût…";
   try {
-    if (!json2VideoEstimate || json2VideoEstimate.idea !== idea) {
-      const estimate = await callJson2Video({ action: "dry_run", idea });
-      json2VideoEstimate = { idea, credits: Number(estimate.credits), balance: estimate.balance };
+    if (!json2VideoEstimate || json2VideoEstimate.idea !== idea || json2VideoEstimate.type !== type) {
+      const estimate = await callJson2Video({ action: "dry_run", idea, type });
+      json2VideoEstimate = { idea, type, credits: Number(estimate.credits), balance: Number(estimate.balance) };
     }
     const cost = json2VideoEstimate.credits;
     if (!Number.isFinite(cost) || cost <= 0) throw new Error("Coût invalide retourné par JSON2Video.");
-    if (json2VideoEstimate.balance !== undefined && Number(json2VideoEstimate.balance) < cost) throw new Error("Solde insuffisant.");
-    const approved = window.confirm("Confirmer la génération ? Coût : " + cost + " crédits JSON2Video. Cette action démarre le rendu.");
+    if (json2VideoEstimate.balance !== undefined && Number(json2VideoEstimate.balance) < cost) throw new Error("Solde insuffisant : " + json2VideoEstimate.balance + " crédits disponibles pour " + cost + " requis. Aucun crédit dépensé.");
+    const approved = window.confirm("Confirmer la génération " + (type === "motion" ? "CINÉMA ANIMÉ COMPLET" : "PHOTO ANIMÉE") + " ? Coût : " + cost + " crédits JSON2Video. Cette action démarre le rendu.");
     if (!approved) {
       status.textContent = "Génération annulée. Aucun crédit dépensé.";
       return;
     }
     status.textContent = "Demande envoyée à JSON2Video… Ne ferme pas cette page.";
-    const data = await callJson2Video({ action: "create", idea, confirmed: true });
+    const data = await callJson2Video({ action: "create", idea, type, confirmed: true });
     const reel = data.reel || data;
     activeJson2VideoReel = reel.id || reel.reel_id || data.reel_id || null;
     status.textContent = "JSON2Video a répondu : " + (reel.status || data.status || "demande reçue") + ". Identifiant : " + (activeJson2VideoReel || "à récupérer");
