@@ -29,4 +29,4 @@ Les politiques RLS existantes restent en place. Les permissions plus fines conti
 Cette revue confirme les privilèges SQL et l'état des politiques via des requêtes en lecture seule. Elle ne remplace pas des tests fonctionnels avec deux comptes distincts, ni un test complet de l'interface.
 
 ## Déploiement multilingue
-La fonction Edge `ai-chat` est passée en version 7 avec détection de langue et consignes de réponse en français, lingala, swahili, anglais, espagnol, portugais, arabe et autres langues maîtrisées par le modèle. `verify_jwt` reste activé. Les tests conversationnels en lingala doivent encore être réalisés avec une session utilisateur valide.
+La fonction Edge `ai-chat` est passée en version 8 avec détection de langue et consignes de réponse en français, lingala, swahili, anglais, espagnol, portugais, arabe et autres langues maîtrisées par le modèle. `verify_jwt` reste activé. Les tests conversationnels en lingala doivent encore être réalisés avec une session utilisateur valide.
