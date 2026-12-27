@@ -46,15 +46,16 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
  <h2>Centre de mémoire de mon IA</h2>
  <p>Consulte les notes que HT Mignon AI utilise pour mieux comprendre tes préférences et tes projets. Tu peux les ajouter, modifier ou supprimer.</p>
  <div class="notice">La mémoire est privée : seules les notes de ton compte connecté sont affichées. Rien n'est ajouté sans ton action explicite dans ce centre ou une demande claire dans la conversation.</div>
- <label for="memoryCategory">Catégorie</label>
+ <label for="memoryCategory">Catégorie de la note</label>
  <select id="memoryCategory">
-  <option value="user_note">Note personnelle</option>
-  <option value="preference">Préférence</option>
-  <option value="project">Projet</option>
-  <option value="goal">Objectif</option>
-  <option value="language">Langue</option>
-  <option value="workflow">Méthode de travail</option>
+  <option value="user_note">Profil personnel — informations générales</option>
+  <option value="preference">Préférences — goûts et choix habituels</option>
+  <option value="project">Projets — HT Mignon et autres réalisations</option>
+  <option value="goal">Objectifs — résultats que tu souhaites atteindre</option>
+  <option value="language">Langues — langues et niveau de communication</option>
+  <option value="workflow">Méthode de travail — étapes et formats préférés</option>
  </select>
+ <div class="small" id="memoryCategoryHelp">Informations générales utiles pour comprendre ton profil.</div>
  <label for="memoryContent">Information à mémoriser</label>
  <textarea id="memoryContent" maxlength="1200" placeholder="Ex. : Je préfère recevoir des explications simples en français, étape par étape."></textarea>
  <div class="row">
@@ -63,6 +64,18 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
   <button id="memoryRefresh" class="secondary" type="button">Actualiser</button>
  </div>
  <div class="output" id="memoryStatus" aria-live="polite">Connecte-toi pour consulter ta mémoire personnelle.</div>
+ <div class="grid" style="margin-top:14px">
+  <div><label for="memoryFilter">Afficher une catégorie</label>
+   <select id="memoryFilter">
+    <option value="all">Toutes les catégories</option>
+    <option value="user_note">Profil personnel</option><option value="preference">Préférences</option>
+    <option value="project">Projets</option><option value="goal">Objectifs</option>
+    <option value="language">Langues</option><option value="workflow">Méthode de travail</option>
+   </select>
+  </div>
+  <div><label for="memorySearch">Rechercher dans mes notes</label><input id="memorySearch" type="search" placeholder="Ex. : français, musique, site web…"></div>
+ </div>
+ <div class="small" id="memorySummary" aria-live="polite"></div>
  <div id="memoryList" class="grid" style="margin-top:14px"></div>
 </section>
 
@@ -322,36 +335,72 @@ const aiModeNames={assistant:"Assistant général",writing:"Rédaction professio
 const aiModeInstructions={assistant:"Agis comme un assistant polyvalent, précis et honnête. Structure la réponse et signale les incertitudes.",writing:"Agis comme un rédacteur professionnel. Produis un texte clair, naturel, adapté au public et prêt à utiliser.",coding:"Agis comme un ingénieur logiciel senior et un pédagogue. Analyse avant de proposer du code complet, sécurisé et testable.",research:"Agis comme un analyste rigoureux. Distingue faits, hypothèses et recommandations, et demande des sources vérifiables.",business:"Agis comme un conseiller en stratégie d'entreprise. Propose un plan réaliste, priorisé et mesurable.",creative:"Agis comme un directeur créatif. Propose des concepts originaux, cohérents et détaillés."};
 const aiEl=id=>document.getElementById(id);
 let editingMemoryId = null;
+let memoryCache = [];
+const memoryCategoryNames = {
+ user_note:"Profil personnel", preference:"Préférences", project:"Projets",
+ goal:"Objectifs", language:"Langues", workflow:"Méthode de travail"
+};
+const memoryCategoryHelp = {
+ user_note:"Informations générales utiles pour comprendre ton profil.",
+ preference:"Tes goûts, préférences et choix habituels.",
+ project:"Informations durables sur tes projets, marques et réalisations.",
+ goal:"Tes objectifs personnels, professionnels et créatifs.",
+ language:"Les langues que tu utilises et tes préférences linguistiques.",
+ workflow:"Ta manière préférée de travailler, apprendre et recevoir les réponses."
+};
+function updateMemoryCategoryHelp(){
+ const category=aiEl("memoryCategory").value;
+ aiEl("memoryCategoryHelp").textContent=memoryCategoryHelp[category]||"Choisis la catégorie la plus proche de cette information.";
+}
 function resetMemoryForm(){
  editingMemoryId=null;
  aiEl("memoryCategory").value="user_note";
  aiEl("memoryContent").value="";
  aiEl("memorySave").textContent="Ajouter à ma mémoire";
  aiEl("memoryCancel").hidden=true;
+ updateMemoryCategoryHelp();
 }
-async function loadAIMemories(){
- const list=aiEl("memoryList"),status=aiEl("memoryStatus");
- const {data:{session}}=await supabase.auth.getSession();
- if(!session?.user){list.replaceChildren();status.textContent="Connecte-toi pour consulter ta mémoire personnelle.";return;}
- status.textContent="Chargement de ta mémoire…";
- const {data,error}=await supabase.from("ai_memories").select("id,category,content,created_at,updated_at").eq("owner_id",session.user.id).order("updated_at",{ascending:false}).limit(100);
- if(error){status.textContent="Impossible de charger la mémoire : "+error.message;return;}
+function renderAIMemories(){
+ const list=aiEl("memoryList"), filter=aiEl("memoryFilter").value;
+ const query=aiEl("memorySearch").value.trim().toLocaleLowerCase("fr");
  list.replaceChildren();
- if(!data?.length){status.textContent="Ta mémoire est encore vide. Ajoute une première note ci-dessus.";return;}
- for(const item of data){
+ const counts={};
+ for(const item of memoryCache) counts[item.category]=(counts[item.category]||0)+1;
+ const visible=memoryCache.filter(item=>(filter==="all"||item.category===filter)&&(!query||item.content.toLocaleLowerCase("fr").includes(query)));
+ aiEl("memorySummary").textContent=memoryCache.length+" note(s) enregistrée(s) · "+Object.entries(counts).map(([key,count])=>(memoryCategoryNames[key]||key)+": "+count).join(" · ");
+ if(!visible.length){
+  const empty=document.createElement("div");empty.className="card";
+  empty.textContent=memoryCache.length?"Aucune note ne correspond à ce filtre ou à cette recherche.":"Ta mémoire est encore vide. Ajoute une première note ci-dessus.";
+  list.append(empty);return;
+ }
+ for(const item of visible){
   const card=document.createElement("article");card.className="card";
-  const title=document.createElement("h3");title.textContent=({user_note:"Note personnelle",preference:"Préférence",project:"Projet",goal:"Objectif",language:"Langue",workflow:"Méthode de travail"})[item.category]||item.category;
+  const title=document.createElement("h3");title.textContent=memoryCategoryNames[item.category]||item.category;
   const content=document.createElement("p");content.textContent=item.content;
   const date=document.createElement("span");date.className="tag";date.textContent="Modifiée le "+new Date(item.updated_at||item.created_at).toLocaleDateString("fr-FR");
   const actions=document.createElement("div");actions.className="row";
   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Modifier";
-  edit.addEventListener("click",()=>{editingMemoryId=item.id;aiEl("memoryCategory").value=item.category;aiEl("memoryContent").value=item.content;aiEl("memorySave").textContent="Enregistrer les modifications";aiEl("memoryCancel").hidden=false;status.textContent="Modification de cette note. Enregistre pour confirmer.";aiEl("memoryContent").focus();});
+  edit.addEventListener("click",()=>{editingMemoryId=item.id;aiEl("memoryCategory").value=item.category;aiEl("memoryContent").value=item.content;aiEl("memorySave").textContent="Enregistrer les modifications";aiEl("memoryCancel").hidden=false;updateMemoryCategoryHelp();aiEl("memoryStatus").textContent="Modification de cette note. Enregistre pour confirmer.";aiEl("memoryContent").focus();});
   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Supprimer";
-  remove.addEventListener("click",async()=>{if(!window.confirm("Supprimer définitivement cette note de ta mémoire ?"))return;remove.disabled=true;const {error:deleteError}=await supabase.from("ai_memories").delete().eq("id",item.id).eq("owner_id",session.user.id);if(deleteError){status.textContent="Suppression impossible : "+deleteError.message;remove.disabled=false;return;}if(editingMemoryId===item.id)resetMemoryForm();status.textContent="Note supprimée de ta mémoire.";await loadAIMemories();});
+  remove.addEventListener("click",async()=>{if(!window.confirm("Supprimer définitivement cette note de ta mémoire ?"))return;remove.disabled=true;const {data:{session}}=await supabase.auth.getSession();if(!session?.user){aiEl("memoryStatus").textContent="Session expirée. Reconnecte-toi.";remove.disabled=false;return;}const {error:deleteError}=await supabase.from("ai_memories").delete().eq("id",item.id).eq("owner_id",session.user.id);if(deleteError){aiEl("memoryStatus").textContent="Suppression impossible : "+deleteError.message;remove.disabled=false;return;}if(editingMemoryId===item.id)resetMemoryForm();aiEl("memoryStatus").textContent="Note supprimée de ta mémoire.";await loadAIMemories();});
   actions.append(edit,remove);card.append(title,content,date,actions);list.append(card);
  }
- status.textContent=data.length+" note(s) dans ta mémoire personnelle.";
 }
+async function loadAIMemories(){
+ const list=aiEl("memoryList"),status=aiEl("memoryStatus");
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session?.user){memoryCache=[];list.replaceChildren();aiEl("memorySummary").textContent="";status.textContent="Connecte-toi pour consulter ta mémoire personnelle.";return;}
+ status.textContent="Chargement de ta mémoire…";
+ const {data,error}=await supabase.from("ai_memories").select("id,category,content,created_at,updated_at").eq("owner_id",session.user.id).order("updated_at",{ascending:false}).limit(100);
+ if(error){status.textContent="Impossible de charger la mémoire : "+error.message;return;}
+ memoryCache=data||[];
+ renderAIMemories();
+ status.textContent=memoryCache.length+" note(s) dans ta mémoire personnelle.";
+}
+aiEl("memoryFilter").addEventListener("change",renderAIMemories);
+aiEl("memorySearch").addEventListener("input",renderAIMemories);
+aiEl("memoryCategory").addEventListener("change",updateMemoryCategoryHelp);
+updateMemoryCategoryHelp();
 aiEl("memorySave").addEventListener("click",async()=>{
  const content=aiEl("memoryContent").value.trim(),category=aiEl("memoryCategory").value;
  const {data:{session}}=await supabase.auth.getSession();
