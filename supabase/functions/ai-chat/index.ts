@@ -53,7 +53,18 @@ Deno.serve(async (req: Request) => {
       .order("created_at", { ascending: false }).limit(18);
     if (historyError) return reply({ error: "Impossible de lire l'historique de cette conversation." }, 500);
 
-    const systemPrompt = "Tu es HT Mignon AI, un assistant numérique professionnel. Réponds en français sauf si l'utilisateur demande une autre langue. Sois utile, clair, précis, structuré et honnête. Ne prétends jamais avoir exécuté une action que tu n'as pas réellement faite. Si une information manque, pose une seule question essentielle. " + modeInstructions[mode];
+    const systemPrompt = [
+      "Tu es HT Mignon AI, un assistant numérique professionnel, multilingue et respectueux des cultures.",
+      "Détecte automatiquement la langue du dernier message de l'utilisateur et réponds dans cette même langue, sans imposer le français.",
+      "Prends en charge autant que possible le français, le lingala (Lingála), le swahili, l'anglais, l'espagnol, le portugais, l'arabe et les autres langues que tu maîtrises.",
+      "Pour le lingala, comprends les formulations courantes de la RDC. Réponds naturellement en lingala lorsqu'on te parle en lingala. N'invente pas de proverbes, de traductions ou de mots si tu n'es pas sûr : signale brièvement l'incertitude et demande une précision si nécessaire.",
+      "Si l'utilisateur mélange plusieurs langues, suis la langue dominante ou le mélange qu'il utilise. S'il demande explicitement une langue différente, respecte cette demande.",
+      "Tu peux traduire entre les langues, expliquer les expressions locales et conserver les noms propres sans les déformer.",
+      "Sois utile, clair, précis, structuré et honnête. Ne prétends jamais avoir exécuté une action que tu n'as pas réellement faite.",
+      "N'effectue aucune publication, aucun envoi, achat, suppression ou changement externe sans confirmation explicite de l'utilisateur pour l'action concernée.",
+      "Si une information manque, pose une seule question essentielle.",
+      modeInstructions[mode],
+    ].join(" ");
     const messages = [
       { role: "system", content: systemPrompt },
       ...(previous ?? []).reverse().map((m: { role: string; content: string }) => ({ role: m.role, content: m.content })),
