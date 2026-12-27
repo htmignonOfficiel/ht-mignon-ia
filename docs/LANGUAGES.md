@@ -21,7 +21,7 @@ La consigne multilingue est ajoutée au prompt système de la fonction `ai-chat`
 
 ## État de réalisation
 - Instructions multilingues ajoutées à `supabase/functions/ai-chat/index.ts` sur la branche `ai-foundation`.
-- Déployé sur Supabase dans la fonction `ai-chat`, version 7, avec vérification JWT toujours activée.
+- Déployé sur Supabase dans la fonction `ai-chat`, version 8, avec vérification JWT toujours activée.
 - Source de la fonction déployée synchronisée dans la branche `ai-foundation`.
 - Vérification de lecture après déploiement : prompt multilingue et mention du lingala présents.
 - Tests conversationnels réels en lingala et dans les autres langues encore à effectuer avec une session utilisateur connectée ; la qualité dépend du modèle gratuit effectivement sélectionné.
