@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
     });
     if (saveUserError) return reply({ error: "Impossible d'enregistrer ton message. Réessaie." }, 500);
 
-    const model = Deno.env.get("OPENROUTER_MODEL") ?? "openrouter/free";
+    const model = "openrouter/free"; // Enforce the user's free-only budget.
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
