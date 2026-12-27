@@ -5,6 +5,7 @@ This folder contains the backend foundation for the GitHub Pages application.
 ## Added to GitHub
 - Initial database schema: `backend/migrations/001_social_manager.sql`.
 - Client-write hardening: `backend/migrations/002_lock_down_client_writes.sql`.
+- Public table privilege hardening: `backend/migrations/003_tighten_public_table_grants.sql` (applied to Supabase; anon privileges and client TRUNCATE revoked).
 - Authenticated owner approval Edge Function: `supabase/functions/owner-approve/index.ts`.
 - Function JWT verification: `supabase/config.toml`.
 
