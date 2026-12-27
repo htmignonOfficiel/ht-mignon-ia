@@ -9,7 +9,7 @@
 - Préserver les noms propres, noms d'artistes et titres de chansons.
 
 ## Limites honnêtes
-La consigne multilingue est ajoutée au prompt système de la fonction `ai-chat`. Elle ne garantit pas à elle seule une qualité parfaite : les performances dépendent du modèle réellement servi par OpenRouter, de sa disponibilité et de ses capacités en lingala. La route `openrouter/free` peut changer, être limitée ou devenir indisponible. Aucun modèle payant ne doit être activé sans changement explicite du budget autorisé.
+La consigne multilingue est ajoutée au prompt système de la fonction `ai-chat`. Elle ne garantit pas à elle seule une qualité parfaite : les performances dépendent du modèle réellement servi par OpenRouter, de sa disponibilité et de ses capacités en lingala. Le modèle est fixé sur `openrouter/free` pour respecter le budget gratuit : aucune variable d'environnement ne peut sélectionner un modèle payant. OpenRouter annonce 50 requêtes gratuites par jour pour un compte sans achat de crédits ; nous n'achèterons pas de crédits. La disponibilité et la qualité du modèle choisi automatiquement peuvent varier.
 
 ## Tests fonctionnels à effectuer avec un compte connecté
 1. Envoyer « Bonjour, comment peux-tu m'aider ? » → réponse en français.
