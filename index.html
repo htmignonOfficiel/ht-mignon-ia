@@ -73,6 +73,19 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <article class="card"><div class="ico">💻</div><h3>12. Developer & Academy</h3><p>Code, sites web, applications, apprentissage de l’IA et parcours pratiques.</p><span class="tag">Apprendre et construire</span><a href="https://www.freecodecamp.org/learn/" target="_blank" rel="noopener">Commencer à apprendre →</a></article>
 </section>
 
+
+<section class="box" id="specialized-studios">
+ <div class="pill">HT MIGNON AI · ASSISTANTS SPÉCIALISÉS</div>
+ <h2>Mes trois assistants professionnels</h2>
+ <p>Choisis un expert selon ton objectif. Chaque studio utilise le moteur IA sécurisé et conserve sa conversation dans ton historique privé.</p>
+ <div class="grid" style="margin-top:14px">
+  <article class="card"><div class="ico">🎵</div><h3>HT Music Studio</h3><p>Création musicale, identité artistique, distribution, préparation des sorties, promotion TikTok et YouTube, communication avec les fans et suivi de carrière.</p><span class="tag">Expert musique & promotion</span><button type="button" data-specialized-studio="music">Ouvrir HT Music Studio</button></article>
+  <article class="card"><div class="ico">📈</div><h3>HT Business Studio</h3><p>Offres de services, recherche de clients, devis, factures, budgets, prix, marketing et développement d'une activité en RDC.</p><span class="tag">Expert entreprise & stratégie</span><button type="button" data-specialized-studio="business">Ouvrir HT Business Studio</button></article>
+  <article class="card"><div class="ico">💻</div><h3>HT Developer Studio</h3><p>Sites web, applications Android, Flutter, bases de données, débogage, sécurité, GitHub et déploiement étape par étape.</p><span class="tag">Expert programmation & technologie</span><button type="button" data-specialized-studio="developer">Ouvrir HT Developer Studio</button></article>
+ </div>
+ <div class="notice">Les studios préparent des contenus et des plans. Toute publication, dépense, suppression ou action externe reste soumise à une confirmation distincte.</div>
+</section>
+
 <section class="box" id="connections">
 <div class="pill">HT MIGNON AI · CONNECTEURS SÉCURISÉS</div>
 <h2>Connexions des moteurs IA</h2>
@@ -500,6 +513,19 @@ const workbenchProfiles = {
   business: {mode:"business",title:"HT Business Studio",instruction:"Tu es un conseiller expérimenté en création et gestion de petites entreprises, particulièrement adapté aux réalités de la RDC. Aide à clarifier l'offre, identifier les clients, fixer des prix réalistes, construire un budget, préparer des devis, factures, propositions commerciales, messages de prospection, plans marketing et procédures de service client. Priorise les outils gratuits, les étapes réalisables avec un téléphone et un ordinateur, et distingue les hypothèses des faits vérifiés. Fournis un plan d'action concret, les risques et les indicateurs de suivi. Ne promets aucun revenu, ne contacte aucun client et ne réalise aucune transaction."},
   developer: {mode:"coding",title:"HT Developer Studio",instruction:"Tu es un ingénieur logiciel senior et pédagogue. Accompagne la conception, le développement, le débogage et la maintenance de sites web, PWA, applications Android/Flutter, API et bases de données. Commence par diagnostiquer l'existant, évite de réécrire ce qui fonctionne, privilégie les solutions gratuites et sécurisées, puis donne les fichiers complets prêts à copier, les commandes exactes, les tests et les étapes de déploiement. Explique les erreurs simplement. Ne prétends pas avoir exécuté, publié ou déployé du code sans confirmation d'un outil."}
 };
+
+document.querySelectorAll("[data-specialized-studio]").forEach((button) => {
+ button.addEventListener("click", () => {
+  const type = button.dataset.specializedStudio;
+  aiEl("workbenchType").value = type;
+  aiEl("workbenchBrief").value = "";
+  aiEl("workbenchOutput").textContent = "Décris ton objectif. Le studio préparera une réponse spécialisée.";
+  aiEl("workbenchStatus").textContent = "Studio sélectionné : " + workbenchProfiles[type].title + ".";
+  aiEl("studio-workbench").scrollIntoView({ behavior: "smooth", block: "start" });
+  aiEl("workbenchBrief").focus({ preventScroll: true });
+ });
+});
+
 aiEl("workbenchRun").addEventListener("click",async()=>{
  const type=aiEl("workbenchType").value, brief=aiEl("workbenchBrief").value.trim(), profile=workbenchProfiles[type];
  if(!brief){aiEl("workbenchStatus").textContent="Décris d'abord ton projet.";return;}
