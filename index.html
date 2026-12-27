@@ -19,7 +19,7 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 </head>
 <body>
 <header><div class="brand">HT <span>MIGNON</span> AI</div><div class="topright">CREATIVE INTELLIGENCE STUDIO</div></header>
-<nav class="quicknav" aria-label="Navigation principale"><a href="#account">Compte</a><a href="#ai-assistant">Assistant IA</a><a href="#ai-research">Recherche web</a><a href="#owner-dashboard">Mes projets</a><a href="#studios">Studios IA</a><a href="#connections">Connexions</a><a href="#atelier">Atelier créatif</a><a href="#social-manager">Réseaux sociaux</a><a href="#approval-center">Approbations</a></nav>
+<nav class="quicknav" aria-label="Navigation principale"><a href="#account">Compte</a><a href="#ai-assistant">Assistant IA</a><a href="#ai-research">Recherche web</a><a href="#owner-dashboard">Mes projets</a><a href="#memory-center">Mémoire IA</a><a href="#studios">Studios IA</a><a href="#connections">Connexions</a><a href="#atelier">Atelier créatif</a><a href="#social-manager">Réseaux sociaux</a><a href="#approval-center">Approbations</a></nav>
 <main class="wrap">
 <section class="hero">
 <div class="eyebrow">VOTRE STUDIO DE CRÉATION INTELLIGENTE</div>
@@ -41,6 +41,30 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <div class="notice">Utilise une adresse e-mail à laquelle tu as accès. Si la confirmation par e-mail est activée, valide le message reçu avant de te connecter. Ne partage jamais ton mot de passe.</div>
 </section>
 
+<section class="box" id="memory-center">
+ <div class="pill">HT MIGNON AI · MÉMOIRE PERSONNELLE</div>
+ <h2>Centre de mémoire de mon IA</h2>
+ <p>Consulte les notes que HT Mignon AI utilise pour mieux comprendre tes préférences et tes projets. Tu peux les ajouter, modifier ou supprimer.</p>
+ <div class="notice">La mémoire est privée : seules les notes de ton compte connecté sont affichées. Rien n'est ajouté sans ton action explicite dans ce centre ou une demande claire dans la conversation.</div>
+ <label for="memoryCategory">Catégorie</label>
+ <select id="memoryCategory">
+  <option value="user_note">Note personnelle</option>
+  <option value="preference">Préférence</option>
+  <option value="project">Projet</option>
+  <option value="goal">Objectif</option>
+  <option value="language">Langue</option>
+  <option value="workflow">Méthode de travail</option>
+ </select>
+ <label for="memoryContent">Information à mémoriser</label>
+ <textarea id="memoryContent" maxlength="1200" placeholder="Ex. : Je préfère recevoir des explications simples en français, étape par étape."></textarea>
+ <div class="row">
+  <button id="memorySave" type="button">Ajouter à ma mémoire</button>
+  <button id="memoryCancel" class="secondary" type="button" hidden>Annuler la modification</button>
+  <button id="memoryRefresh" class="secondary" type="button">Actualiser</button>
+ </div>
+ <div class="output" id="memoryStatus" aria-live="polite">Connecte-toi pour consulter ta mémoire personnelle.</div>
+ <div id="memoryList" class="grid" style="margin-top:14px"></div>
+</section>
 
 <section class="box" id="owner-dashboard">
  <div class="pill">TABLEAU DE BORD · PROPRIÉTAIRE</div>
@@ -287,6 +311,61 @@ let activeAIThread = null;
 const aiModeNames={assistant:"Assistant général",writing:"Rédaction professionnelle",coding:"Programmation & développement",research:"Recherche & analyse",business:"Business & stratégie",creative:"Création & imagination"};
 const aiModeInstructions={assistant:"Agis comme un assistant polyvalent, précis et honnête. Structure la réponse et signale les incertitudes.",writing:"Agis comme un rédacteur professionnel. Produis un texte clair, naturel, adapté au public et prêt à utiliser.",coding:"Agis comme un ingénieur logiciel senior et un pédagogue. Analyse avant de proposer du code complet, sécurisé et testable.",research:"Agis comme un analyste rigoureux. Distingue faits, hypothèses et recommandations, et demande des sources vérifiables.",business:"Agis comme un conseiller en stratégie d'entreprise. Propose un plan réaliste, priorisé et mesurable.",creative:"Agis comme un directeur créatif. Propose des concepts originaux, cohérents et détaillés."};
 const aiEl=id=>document.getElementById(id);
+let editingMemoryId = null;
+function resetMemoryForm(){
+ editingMemoryId=null;
+ aiEl("memoryCategory").value="user_note";
+ aiEl("memoryContent").value="";
+ aiEl("memorySave").textContent="Ajouter à ma mémoire";
+ aiEl("memoryCancel").hidden=true;
+}
+async function loadAIMemories(){
+ const list=aiEl("memoryList"),status=aiEl("memoryStatus");
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session?.user){list.replaceChildren();status.textContent="Connecte-toi pour consulter ta mémoire personnelle.";return;}
+ status.textContent="Chargement de ta mémoire…";
+ const {data,error}=await supabase.from("ai_memories").select("id,category,content,created_at,updated_at").eq("owner_id",session.user.id).order("updated_at",{ascending:false}).limit(100);
+ if(error){status.textContent="Impossible de charger la mémoire : "+error.message;return;}
+ list.replaceChildren();
+ if(!data?.length){status.textContent="Ta mémoire est encore vide. Ajoute une première note ci-dessus.";return;}
+ for(const item of data){
+  const card=document.createElement("article");card.className="card";
+  const title=document.createElement("h3");title.textContent=({user_note:"Note personnelle",preference:"Préférence",project:"Projet",goal:"Objectif",language:"Langue",workflow:"Méthode de travail"})[item.category]||item.category;
+  const content=document.createElement("p");content.textContent=item.content;
+  const date=document.createElement("span");date.className="tag";date.textContent="Modifiée le "+new Date(item.updated_at||item.created_at).toLocaleDateString("fr-FR");
+  const actions=document.createElement("div");actions.className="row";
+  const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Modifier";
+  edit.addEventListener("click",()=>{editingMemoryId=item.id;aiEl("memoryCategory").value=item.category;aiEl("memoryContent").value=item.content;aiEl("memorySave").textContent="Enregistrer les modifications";aiEl("memoryCancel").hidden=false;status.textContent="Modification de cette note. Enregistre pour confirmer.";aiEl("memoryContent").focus();});
+  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Supprimer";
+  remove.addEventListener("click",async()=>{if(!window.confirm("Supprimer définitivement cette note de ta mémoire ?"))return;remove.disabled=true;const {error:deleteError}=await supabase.from("ai_memories").delete().eq("id",item.id).eq("owner_id",session.user.id);if(deleteError){status.textContent="Suppression impossible : "+deleteError.message;remove.disabled=false;return;}if(editingMemoryId===item.id)resetMemoryForm();status.textContent="Note supprimée de ta mémoire.";await loadAIMemories();});
+  actions.append(edit,remove);card.append(title,content,date,actions);list.append(card);
+ }
+ status.textContent=data.length+" note(s) dans ta mémoire personnelle.";
+}
+aiEl("memorySave").addEventListener("click",async()=>{
+ const content=aiEl("memoryContent").value.trim(),category=aiEl("memoryCategory").value;
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session?.user){aiEl("memoryStatus").textContent="Connecte-toi d'abord.";return;}
+ if(!content){aiEl("memoryStatus").textContent="Écris une information avant de l'enregistrer.";return;}
+ if(content.length>1200){aiEl("memoryStatus").textContent="Maximum 1 200 caractères.";return;}
+ const button=aiEl("memorySave");button.disabled=true;aiEl("memoryStatus").textContent="Enregistrement…";
+ try{
+  let error;
+  if(editingMemoryId){
+   const result=await supabase.from("ai_memories").update({category,content,updated_at:new Date().toISOString()}).eq("id",editingMemoryId).eq("owner_id",session.user.id);
+   error=result.error;
+  }else{
+   const result=await supabase.from("ai_memories").insert({owner_id:session.user.id,category,content});
+   error=result.error;
+  }
+  if(error)throw error;
+  resetMemoryForm();aiEl("memoryStatus").textContent="Mémoire enregistrée.";await loadAIMemories();
+ }catch(e){aiEl("memoryStatus").textContent="Erreur : "+(e.message||"enregistrement impossible.");}
+ finally{button.disabled=false;}
+});
+aiEl("memoryCancel").addEventListener("click",()=>{resetMemoryForm();aiEl("memoryStatus").textContent="Modification annulée.";});
+aiEl("memoryRefresh").addEventListener("click",loadAIMemories);
+
 function showAIMessages(rows){const box=aiEl("aiMessages");box.innerHTML="";if(!rows.length){box.innerHTML='<div class="small">Aucun message dans cette conversation.</div>';return;}for(const m of rows){const el=document.createElement("div");el.className="ai-message "+m.role;const who=document.createElement("small");who.textContent=m.role==="user"?"MOI":m.role==="assistant"?"HT MIGNON AI":"SYSTÈME";const body=document.createElement("div");body.textContent=m.content;el.append(who,body);box.append(el);}box.scrollTop=box.scrollHeight;}
 async function loadAIThreads(){
 const {data:{session}}=await supabase.auth.getSession();const select=aiEl("aiThreadSelect");if(!session?.user){select.innerHTML='<option value="">Connecte-toi pour afficher ton historique</option>';showAIMessages([]);return;}const {data,error}=await supabase.from("ai_threads").select("id,title,mode,updated_at").order("updated_at",{ascending:false}).limit(50);if(error){aiEl("aiStatus").textContent="Erreur historique : "+error.message;return;}select.innerHTML='<option value="">Choisir une conversation…</option>';for(const t of data){const o=document.createElement("option");o.value=t.id;o.textContent=t.title+" · "+(aiModeNames[t.mode]||t.mode);select.append(o);}if(activeAIThread&&data.some(t=>t.id===activeAIThread)){select.value=activeAIThread;await loadAIMessages(activeAIThread);}aiEl("aiStatus").textContent=data.length+" conversation(s) sauvegardée(s).";}
@@ -651,7 +730,8 @@ signOutButton.addEventListener("click",async()=>{
 const {data:{session}}=await supabase.auth.getSession();
 await showSession(session);
 await loadAIThreads();
-supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);loadAIThreads();});
+await loadAIMemories();
+supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);loadAIThreads();loadAIMemories();});
 </script>
 
 </body></html>
