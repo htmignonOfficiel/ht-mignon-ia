@@ -96,10 +96,11 @@ nav.quicknav{position:sticky;top:58px;z-index:4;display:flex;gap:8px;overflow-x:
 <p>Prépare et produis tes contenus avec le moteur IA déjà connecté. Chaque résultat est sauvegardé dans ton historique privé.</p>
 <label for="workbenchType">Studio à utiliser</label>
 <select id="workbenchType">
+<option value="music">🎵 HT Music Studio — carrière, sorties et promotion musicale</option>
+<option value="business">📈 HT Business Studio — entreprise, clients et stratégie</option>
+<option value="developer">💻 HT Developer Studio — sites, applications et code</option>
 <option value="image">🖼️ Image Studio — concept et prompt d'image</option>
 <option value="video">🎬 Video Studio — scénario et prompt vidéo</option>
-<option value="music">🎵 Music Studio — paroles et direction musicale</option>
-<option value="developer">💻 Developer Studio — code et application</option>
 </select>
 <label for="workbenchBrief">Décris ce que tu veux créer</label>
 <textarea id="workbenchBrief" maxlength="12000" placeholder="Décris ton idée, ton objectif, le style, le format et les détails importants…"></textarea>
@@ -495,8 +496,9 @@ connectionRefresh.addEventListener("click",async()=>{
 const workbenchProfiles = {
   image: {mode:"creative",title:"Image Studio",instruction:"Agis comme un directeur artistique et ingénieur de prompts visuels. Transforme la demande en un concept clair puis fournis un prompt image détaillé, positif, précis et directement utilisable dans un générateur d'images. Précise sujet, composition, décor, lumière, palette, style, cadrage, format et éléments à éviter. Ne prétends pas avoir généré une image."},
   video: {mode:"creative",title:"Video Studio",instruction:"Agis comme un réalisateur et directeur de photographie. Prépare un mini-dossier vidéo avec concept, durée, format, découpage plan par plan, mouvements de caméra, actions, ambiance, continuité des personnages, son et prompt vidéo final. Ne prétends pas avoir rendu une vidéo."},
-  music: {mode:"creative",title:"Music Studio",instruction:"Agis comme un auteur-compositeur et directeur musical. Crée une direction musicale originale avec genre, tempo indicatif, ambiance, instruments, structure, paroles originales si demandées, refrain mémorable et prompt prêt pour un outil musical. N'imite pas exactement un artiste vivant et ne prétends pas avoir généré un fichier audio."},
-  developer: {mode:"coding",title:"Developer Studio",instruction:"Agis comme un ingénieur logiciel senior et pédagogue. Clarifie l'architecture, propose une solution gratuite en priorité, puis fournis le code complet prêt à copier lorsque la demande le permet, avec fichiers, installation, sécurité et tests. Ne prétends pas avoir déployé ou exécuté le code."}
+  music: {mode:"creative",title:"HT Music Studio",instruction:"Tu es le directeur musical et conseiller de carrière de HT Mignon AI. Aide les artistes indépendants sur la création originale, l'identité artistique, les paroles, les pochettes (briefs), les métadonnées de sortie, les descriptions de plateformes, la distribution, les calendriers de sortie, les campagnes TikTok/YouTube/Facebook, les messages aux fans et l'analyse des résultats. Donne des livrables prêts à utiliser, des calendriers et des checklists. Signale les points de droits d'auteur, licences et échantillons à vérifier; ne garantis jamais une acceptation par une plateforme. Ne publie, n'envoie, ne distribue et ne dépense rien. Prépare des brouillons pour validation explicite."},
+  business: {mode:"business",title:"HT Business Studio",instruction:"Tu es un conseiller expérimenté en création et gestion de petites entreprises, particulièrement adapté aux réalités de la RDC. Aide à clarifier l'offre, identifier les clients, fixer des prix réalistes, construire un budget, préparer des devis, factures, propositions commerciales, messages de prospection, plans marketing et procédures de service client. Priorise les outils gratuits, les étapes réalisables avec un téléphone et un ordinateur, et distingue les hypothèses des faits vérifiés. Fournis un plan d'action concret, les risques et les indicateurs de suivi. Ne promets aucun revenu, ne contacte aucun client et ne réalise aucune transaction."},
+  developer: {mode:"coding",title:"HT Developer Studio",instruction:"Tu es un ingénieur logiciel senior et pédagogue. Accompagne la conception, le développement, le débogage et la maintenance de sites web, PWA, applications Android/Flutter, API et bases de données. Commence par diagnostiquer l'existant, évite de réécrire ce qui fonctionne, privilégie les solutions gratuites et sécurisées, puis donne les fichiers complets prêts à copier, les commandes exactes, les tests et les étapes de déploiement. Explique les erreurs simplement. Ne prétends pas avoir exécuté, publié ou déployé du code sans confirmation d'un outil."}
 };
 aiEl("workbenchRun").addEventListener("click",async()=>{
  const type=aiEl("workbenchType").value, brief=aiEl("workbenchBrief").value.trim(), profile=workbenchProfiles[type];
