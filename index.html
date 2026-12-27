@@ -917,7 +917,8 @@ const {data:{session}}=await supabase.auth.getSession();
 await showSession(session);
 await loadAIThreads();
 await loadAIMemories();
-supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);loadAIThreads();loadAIMemories();});
+await loadSocialDrafts();
+supabase.auth.onAuthStateChange((_event,session)=>{showSession(session);loadAIThreads();loadAIMemories();loadSocialDrafts();});
 </script>
 
 </body></html>
